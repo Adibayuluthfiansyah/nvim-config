@@ -72,202 +72,178 @@ end
 local function build_opts()
   local c = M.get_colors()
 
-  local opts = {
+  local mode_color = {
+    n = c.normal,
+    i = c.insert,
+    v = c.visual,
+    ["\22"] = c.visual,
+    V = c.visual,
+    c = c.command,
+    no = c.normal,
+    s = c.visual,
+    S = c.visual,
+    ["\19"] = c.visual,
+    ic = c.insert,
+    ix = c.insert,
+    R = c.replace,
+    Rv = c.replace,
+    cv = c.command,
+    ce = c.command,
+    r = c.command,
+    rm = c.command,
+    ["r?"] = c.command,
+    ["!"] = c.normal,
+    t = c.terminal,
+  }
+
+  local config = {
     options = {
       component_separators = "",
-      section_separators = "",
-      theme = {
-        normal = {
-          a = { bg = c.normal, fg = c.fg, gui = "bold" },
-          b = { bg = c.bg, fg = c.muted },
-          c = { bg = c.bg, fg = c.muted },
-          x = { bg = c.bg, fg = c.muted },
-          y = { bg = c.bg, fg = c.muted },
-          z = { bg = c.bg, fg = c.muted },
-        },
-        insert = {
-          a = { bg = c.insert, fg = c.fg, gui = "bold" },
-          b = { bg = c.bg, fg = c.muted },
-          c = { bg = c.bg, fg = c.muted },
-          x = { bg = c.bg, fg = c.muted },
-          y = { bg = c.bg, fg = c.muted },
-          z = { bg = c.bg, fg = c.muted },
-        },
-        visual = {
-          a = { bg = c.visual, fg = c.fg, gui = "bold" },
-          b = { bg = c.bg, fg = c.muted },
-          c = { bg = c.bg, fg = c.muted },
-          x = { bg = c.bg, fg = c.muted },
-          y = { bg = c.bg, fg = c.muted },
-          z = { bg = c.bg, fg = c.muted },
-        },
-        replace = {
-          a = { bg = c.replace, fg = c.fg, gui = "bold" },
-          b = { bg = c.bg, fg = c.muted },
-          c = { bg = c.bg, fg = c.muted },
-          x = { bg = c.bg, fg = c.muted },
-          y = { bg = c.bg, fg = c.muted },
-          z = { bg = c.bg, fg = c.muted },
-        },
-        command = {
-          a = { bg = c.command, fg = c.fg, gui = "bold" },
-          b = { bg = c.bg, fg = c.muted },
-          c = { bg = c.bg, fg = c.muted },
-          x = { bg = c.bg, fg = c.muted },
-          y = { bg = c.bg, fg = c.muted },
-          z = { bg = c.bg, fg = c.muted },
-        },
-        terminal = {
-          a = { bg = c.normal, fg = c.fg, gui = "bold" },
-          b = { bg = c.bg, fg = c.muted },
-          c = { bg = c.bg, fg = c.muted },
-          x = { bg = c.bg, fg = c.muted },
-          y = { bg = c.bg, fg = c.muted },
-          z = { bg = c.bg, fg = c.muted },
-        },
-        inactive = {
-          a = { bg = c.bg, fg = c.dim },
-          b = { bg = c.bg, fg = c.dim },
-          c = { bg = c.bg, fg = c.dim },
-          x = { bg = c.bg, fg = c.dim },
-          y = { bg = c.bg, fg = c.dim },
-          z = { bg = c.bg, fg = c.dim },
-        },
-      },
+      section_separators = { left = "", right = "" },
+      theme = "tokyonight",
+      globalstatus = true,
     },
     sections = {
-      lualine_a = {
-        {
-          function()
-            local m = vim.api.nvim_get_mode().mode
-            local reg = vim.fn.reg_recording()
-            if reg ~= "" then
-              return "● REC @" .. reg
-            end
-            return mode_names[m] or m:upper()
-          end,
-          padding = { left = 1, right = 1 },
-        },
-      },
-      lualine_b = {
-        { "branch", icon = " ", color = { fg = c.violet, gui = "bold" } },
-        {
-          "diff",
-          colored = true,
-          symbols = { added = " ", modified = "󰝤 ", removed = " " },
-          diff_color = {
-            added = { fg = c.green },
-            modified = { fg = c.orange },
-            removed = { fg = c.red },
-          },
-        },
-        {
-          "diagnostics",
-          sources = { "nvim_lsp" },
-          symbols = { error = " ", warn = " ", info = " ", hint = " " },
-          diagnostics_color = {
-            error = { fg = c.red },
-            warn = { fg = c.yellow },
-            info = { fg = c.cyan },
-            hint = { fg = c.blue },
-          },
-        },
-      },
-      lualine_c = {
-        {
-          "filename",
-          path = 1,
-          symbols = { modified = "  ●", readonly = "  " },
-          color = { fg = c.magenta, gui = "bold" },
-        },
-        {
-          "searchcount",
-          maxcount = 999,
-          timeout = 500,
-          color = { fg = c.yellow },
-        },
-        {
-          function()
-            local clients = vim.lsp.get_clients({ bufnr = 0 })
-            if #clients == 0 then
-              return ""
-            end
-            local names = vim.tbl_map(function(v)
-              return v.name
-            end, clients)
-            return " " .. table.concat(names, ", ")
-          end,
-          color = { fg = c.green, gui = "bold" },
-        },
-        {
-          function()
-            local sw = vim.bo.shiftwidth
-            local et = vim.bo.expandtab
-            return (et and " Spaces: " or " Tab: ") .. sw
-          end,
-          color = { fg = c.dim },
-        },
-      },
-      lualine_x = {
-        {
-          function()
-            local enc = vim.bo.fileencoding ~= "" and vim.bo.fileencoding or vim.bo.encoding
-            return " " .. enc:upper()
-          end,
-          color = { fg = c.green, gui = "bold" },
-          cond = hide_in_width,
-        },
-        {
-          function()
-            local ff = vim.bo.fileformat
-            local icons = { unix = "LF", dos = "CRLF", mac = "CR" }
-            return icons[ff:lower()] or ff:upper()
-          end,
-          color = { fg = c.green, gui = "bold" },
-        },
-        {
-          "filetype",
-          icon_only = true,
-          colored = true,
-        },
-      },
-      lualine_y = {
-        {
-          function()
-            local lnum = vim.fn.line(".")
-            local col = vim.fn.col(".")
-            local total = vim.fn.line("$")
-            return "Ln " .. lnum .. ", Col " .. col .. (total > 0 and "/" .. total or "")
-          end,
-          color = { fg = c.fg },
-        },
-        {
-          function()
-            local total = vim.fn.line("$")
-            if total == 0 then
-              return ""
-            end
-            return math.floor(vim.fn.line(".") / total * 100) .. "%%"
-          end,
-          color = { fg = c.blue, gui = "bold" },
-        },
-      },
-      lualine_z = {
-        { "progress", color = { fg = c.fg, bg = c.blue, gui = "bold" } },
-        {
-          function()
-            return " " .. os.date("%H:%M")
-          end,
-          color = { fg = c.fg, bg = c.blue, gui = "bold" },
-        },
-      },
+      lualine_a = {},
+      lualine_b = {},
+      lualine_y = {},
+      lualine_z = {},
+      lualine_c = {},
+      lualine_x = {},
+    },
+    inactive_sections = {
+      lualine_a = {},
+      lualine_b = {},
+      lualine_y = {},
+      lualine_z = {},
+      lualine_c = {},
+      lualine_x = {},
     },
   }
 
-  return opts
+  local function ins_left(component)
+    table.insert(config.sections.lualine_c, component)
+  end
+
+  local function ins_right(component)
+    table.insert(config.sections.lualine_x, component)
+  end
+
+  ins_left {
+    function()
+      return "▊"
+    end,
+    color = { fg = c.blue },
+    padding = { left = 0, right = 1 },
+  }
+
+  ins_left {
+    function()
+      local m = vim.api.nvim_get_mode().mode
+      local reg = vim.fn.reg_recording()
+      if reg ~= "" then
+        return "REC @" .. reg
+      end
+      return mode_names[m] or m:upper()
+    end,
+    color = function()
+      return { fg = mode_color[vim.fn.mode()] or c.fg, gui = "bold" }
+    end,
+    padding = { right = 1 },
+  }
+
+  ins_left {
+    "filename",
+    path = 1,
+    symbols = { modified = "  ●", readonly = "  " },
+    color = { fg = c.magenta, gui = "bold" },
+  }
+
+  ins_left {
+    function()
+      local clients = vim.lsp.get_clients({ bufnr = 0 })
+      if #clients == 0 then
+        return ""
+      end
+      local names = vim.tbl_map(function(v)
+        return v.name
+      end, clients)
+      return " " .. table.concat(names, " ")
+    end,
+    color = { fg = c.green, gui = "bold" },
+  }
+
+  ins_left {
+    "diagnostics",
+    sources = { "nvim_lsp" },
+    symbols = { error = " ", warn = " ", info = " ", hint = " " },
+    diagnostics_color = {
+      error = { fg = c.red },
+      warn = { fg = c.yellow },
+      info = { fg = c.cyan },
+      hint = { fg = c.blue },
+    },
+  }
+
+  ins_left {
+    "searchcount",
+    maxcount = 999,
+    timeout = 500,
+    color = { fg = c.yellow },
+  }
+
+  ins_right {
+    function()
+      local enc = vim.bo.fileencoding ~= "" and vim.bo.fileencoding or vim.bo.encoding
+      return " " .. enc:upper()
+    end,
+    color = { fg = c.green, gui = "bold" },
+    cond = hide_in_width,
+  }
+
+  ins_right {
+    function()
+      local ff = vim.bo.fileformat
+      local icons = { unix = "LF", dos = "CRLF", mac = "CR" }
+      return icons[ff:lower()] or ff:upper()
+    end,
+    color = { fg = c.green, gui = "bold" },
+  }
+
+  ins_right {
+    "filetype",
+    icon_only = true,
+    colored = true,
+  }
+
+  ins_right {
+    "branch",
+    icon = " ",
+    color = { fg = c.violet, gui = "bold" },
+  }
+
+  ins_right {
+    "diff",
+    symbols = { added = " ", modified = "󰝤 ", removed = " " },
+    diff_color = {
+      added = { fg = c.green },
+      modified = { fg = c.orange },
+      removed = { fg = c.red },
+    },
+    cond = hide_in_width,
+  }
+
+  ins_right {
+    function()
+      return "▊"
+    end,
+    color = { fg = c.blue },
+    padding = { left = 1 },
+  }
+
+  return config
 end
 
--- Expose for hot-reload to rebuild lualine with new theme colors
 _G.__lualine_build_opts = build_opts
 
 return {
