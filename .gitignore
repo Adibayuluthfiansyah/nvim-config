@@ -1,9 +1,35 @@
-.DS_Store
-Thumbs.db
+# Local Neovim and LazyVim state
+/lazyvim.json
+/.cache/
+/.local/
+*.local.lua
+*.log
+*.log.*
 *.swp
 *.swo
+*.swn
 *~
-*.log
-lazyvim.json
-*.local.lua
-.local/
+*.bak
+*.bak.*
+*.backup
+
+# Local credentials and tool state
+/.aws/
+/.agents/
+/.codex/
+/.ssh/
+/.env
+/.env.*
+/.netrc
+/.git-credentials
+/auth.json
+/credentials.json
+*.pem
+*.key
+
+# Private release and development artifacts
+/.artifacts/
+/.tmp/
+/screenshots/internal/
+.DS_Store
+Thumbs.db

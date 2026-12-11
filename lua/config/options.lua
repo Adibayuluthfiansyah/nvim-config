@@ -5,3 +5,9 @@ require("config.remote_clipboard").setup()
 vim.opt.relativenumber = true
 vim.g.lazyvim_explorer = "snacks"
 vim.g.omni_sql_no_default_maps = 1
+
+vim.o.winborder = "rounded"
+if vim.env.NVIM_REDUCED_MOTION == "1" then
+  vim.g.snacks_animate = false
+  vim.g.minianimate_disable = true
+end
