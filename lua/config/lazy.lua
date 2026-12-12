@@ -4,7 +4,15 @@ local lazypath = plugin_root .. "/lazy.nvim"
 local lazyvim_path = plugin_root .. "/LazyVim"
 if not vim.uv.fs_stat(lazypath) or not vim.uv.fs_stat(lazyvim_path) then
   local lockfile = config_dir .. "/lazy-lock.json"
-  local lock = vim.json.decode(table.concat(vim.fn.readfile(lockfile), "\n"))
+  local ok_read, lines = pcall(vim.fn.readfile, lockfile)
+  local ok_json, lock = false, nil
+  if ok_read then
+    ok_json, lock = pcall(vim.json.decode, table.concat(lines, "\n"))
+  end
+  if not ok_json or type(lock) ~= "table" then
+    vim.api.nvim_echo({ { "Failed to read or parse " .. lockfile, "ErrorMsg" } }, true, {})
+    os.exit(1)
+  end
 
   local function bootstrap(name, repo, path)
     if vim.uv.fs_stat(path) then
@@ -27,7 +35,7 @@ if not vim.uv.fs_stat(lazypath) or not vim.uv.fs_stat(lazyvim_path) then
     if vim.uv.fs_stat(path) then
       return
     end
-    vim.api.nvim_echo({ { "Failed to bootstrap " .. name .. ":\n" .. output, "ErrorMsg" } }, true, {})
+    vim.api.nvim_echo({ { "Failed to bootstrap " .. name .. ":\n" .. tostring(output or "unknown error"), "ErrorMsg" } }, true, {})
     os.exit(1)
   end
 

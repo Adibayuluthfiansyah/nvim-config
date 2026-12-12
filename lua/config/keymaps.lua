@@ -2,19 +2,9 @@
 -- Default keymaps that are always set: https://github.com/LazyVim/LazyVim/blob/main/lua/lazyvim/config/keymaps.lua
 -- Add any additional keymaps here
 
-Snacks.toggle({
-  name = "Editor animations",
-  get = function()
-    return vim.g.snacks_animate ~= false
-  end,
-  set = function(enabled)
-    vim.g.snacks_animate = enabled
-    vim.g.minianimate_disable = not enabled
-    if package.loaded.smear_cursor then
-      require("smear_cursor").enabled = enabled
-    end
-  end,
-}):map("<leader>ua")
+require("config.folding").setup()
+require("config.workspaces").setup()
+require("config.rice").setup()
 
 vim.keymap.set("n", "<leader>fS", function()
   Snacks.terminal.focus(nil, {

@@ -28,6 +28,7 @@
 *.key
 
 # Private release and development artifacts
+/CHEATSHEET.md
 /.artifacts/
 /.tmp/
 /screenshots/internal/
