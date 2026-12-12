@@ -79,8 +79,12 @@ return {
         "<leader>gc",
         function()
           vim.ui.input({ prompt = "Compare revision (ex. main, HEAD~5, main..HEAD): " }, function(refs)
-            if refs and refs:match("%S") then
-              vim.cmd(("DiffviewOpen %s"):format(refs))
+            if refs and refs:match("%S") and not refs:find("[\r\n]") then
+              local args = vim.split(vim.trim(refs), "%s+", { trimempty = true })
+              local ok, err = pcall(vim.cmd, { cmd = "DiffviewOpen", args = args })
+              if not ok then
+                vim.notify("DiffviewOpen failed: " .. tostring(err), vim.log.levels.WARN)
+              end
             end
           end)
         end,
@@ -90,8 +94,14 @@ return {
         "<leader>gC",
         function()
           vim.ui.input({ prompt = "File history range (ex. HEAD~1, main..HEAD): " }, function(range)
-            if range and range:match("%S") then
-              vim.cmd(("DiffviewFileHistory --range=%s %%"):format(range))
+            if range and range:match("%S") and not range:find("[\r\n]") then
+              local ok, err = pcall(vim.cmd, {
+                cmd = "DiffviewFileHistory",
+                args = { "--range=" .. vim.trim(range), "%" },
+              })
+              if not ok then
+                vim.notify("DiffviewFileHistory failed: " .. tostring(err), vim.log.levels.WARN)
+              end
             end
           end)
         end,
@@ -101,12 +111,21 @@ return {
         "<leader>g2",
         function()
           vim.ui.input({ prompt = "First file: " }, function(file1)
-            if not file1 or not file1:match("%S") then
+            if not file1 or not file1:match("%S") or file1:find("[\r\n]") then
               return
             end
             vim.ui.input({ prompt = "Second file: " }, function(file2)
-              if file2 and file2:match("%S") then
-                vim.cmd(("tabnew | e %s | diffthis | vsplit %s | diffthis"):format(file1, file2))
+              if file2 and file2:match("%S") and not file2:find("[\r\n]") then
+                local b1 = vim.fn.bufadd(vim.trim(file1))
+                local b2 = vim.fn.bufadd(vim.trim(file2))
+                vim.fn.bufload(b1)
+                vim.fn.bufload(b2)
+                vim.cmd.tabnew()
+                vim.api.nvim_win_set_buf(0, b1)
+                vim.cmd.diffthis()
+                vim.cmd.vsplit()
+                vim.api.nvim_win_set_buf(0, b2)
+                vim.cmd.diffthis()
               end
             end)
           end)

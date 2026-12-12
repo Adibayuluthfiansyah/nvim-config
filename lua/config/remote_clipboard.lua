@@ -39,17 +39,21 @@ local function ancestor_process_named(name)
   return false
 end
 
+local function env_set(key)
+  return (vim.env[key] or "") ~= ""
+end
+
 function M.setup()
-  local in_tmux = vim.env.TMUX ~= nil
-  local in_ssh = vim.env.SSH_TTY ~= nil or vim.env.SSH_CONNECTION ~= nil
-  local in_herdr = vim.env.HERDR_PANE_ID ~= nil or ancestor_process_named("herdr")
+  local in_tmux = env_set("TMUX")
+  local in_ssh = env_set("SSH_TTY") or env_set("SSH_CONNECTION")
+  local in_herdr = env_set("HERDR_PANE_ID") or ancestor_process_named("herdr")
 
   if not (in_tmux or in_ssh or in_herdr) then
     return
   end
 
   local osc52 = require("vim.ui.clipboard.osc52")
-  local has_wayland = vim.env.WAYLAND_DISPLAY ~= nil
+  local has_wayland = env_set("WAYLAND_DISPLAY")
     and vim.fn.executable("wl-copy") == 1
     and vim.fn.executable("wl-paste") == 1
 

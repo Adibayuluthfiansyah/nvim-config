@@ -1,0 +1,305 @@
+-- Rice Control Center: FULL RICE (default) & LIGHTWEIGHT profiles + granular toggles.
+local M = {}
+
+local state = {
+  profile = vim.env.NVIM_RICE_PROFILE == "lightweight" and "lightweight" or "full",
+  motion = vim.env.NVIM_REDUCED_MOTION == "1" and "reduced" or "full",
+  mode_highlights = true,
+}
+
+function M.profile()
+  return state.profile
+end
+
+function M.motion_level()
+  return state.motion
+end
+
+function M.mode_highlights_enabled()
+  return state.mode_highlights
+end
+
+function M.set_motion_level(level)
+  if level ~= "full" and level ~= "subtle" and level ~= "reduced" then
+    return
+  end
+  state.motion = level
+  local is_full = (level == "full")
+  local is_active = (level ~= "reduced")
+
+  vim.g.snacks_animate = is_active
+  vim.g.minianimate_disable = not is_full
+  if package.loaded["smear_cursor"] then
+    require("smear_cursor").enabled = is_full
+  end
+  if package.loaded["tiny-glimmer"] then
+    local ok, tg = pcall(require, "tiny-glimmer")
+    if ok then
+      pcall(is_active and tg.enable or tg.disable)
+    end
+  end
+  if package.loaded["treewalker"] then
+    local ok, tw = pcall(require, "treewalker")
+    if ok and tw.opts then
+      tw.opts.highlight = is_active
+    end
+  end
+end
+
+function M.cycle_motion_level()
+  local next_level = state.motion == "full" and "subtle" or (state.motion == "subtle" and "reduced" or "full")
+  M.set_motion_level(next_level)
+  vim.notify("Motion Level: " .. next_level:upper(), vim.log.levels.INFO)
+end
+
+local function set_motion(enabled)
+  M.set_motion_level(enabled and "full" or "reduced")
+end
+
+local function set_breadcrumbs(enabled)
+  vim.g.rice_breadcrumbs = enabled
+  for _, win in ipairs(vim.api.nvim_list_wins()) do
+    if vim.api.nvim_win_is_valid(win) then
+      if not enabled then
+        pcall(vim.api.nvim_set_option_value, "winbar", "", { win = win })
+      elseif package.loaded["dropbar"] then
+        pcall(vim.api.nvim_win_call, win, function()
+          vim.cmd("doautocmd BufWinEnter")
+        end)
+      end
+    end
+  end
+end
+
+local function set_scrollbar(enabled)
+  vim.g.rice_scrollbar = enabled
+  if package.loaded["satellite"] then
+    pcall(vim.cmd, enabled and "SatelliteEnable" or "SatelliteDisable")
+  end
+end
+
+local function set_rainbow(enabled)
+  vim.g.rice_rainbow = enabled
+  local ok, rd = pcall(require, "rainbow-delimiters")
+  if ok then
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+      if vim.api.nvim_buf_is_loaded(buf) then
+        pcall(enabled and rd.enable or rd.disable, buf)
+      end
+    end
+  end
+end
+
+local function set_context(enabled)
+  local ok, tc = pcall(require, "treesitter-context")
+  if ok then
+    if enabled then
+      pcall(tc.enable)
+    else
+      pcall(tc.disable)
+    end
+  end
+end
+
+local function set_colors(enabled)
+  vim.g.rice_colors = enabled
+  local ok, hc = pcall(require, "nvim-highlight-colors")
+  if ok then
+    if enabled then
+      pcall(hc.turnOn)
+    else
+      pcall(hc.turnOff)
+    end
+  end
+end
+
+local function set_inline_diag(enabled)
+  local ok, tid = pcall(require, "tiny-inline-diagnostic")
+  if ok then
+    if enabled then
+      vim.diagnostic.config({ virtual_text = false })
+      pcall(tid.enable)
+    else
+      pcall(tid.disable)
+      vim.diagnostic.config({ virtual_text = true })
+    end
+  end
+end
+
+function M.apply_profile(name)
+  if name ~= "full" and name ~= "lightweight" then
+    return
+  end
+  state.profile = name
+  local full = (name == "full")
+  local reduced = vim.env.NVIM_REDUCED_MOTION == "1"
+
+  vim.g.rice_glimmer = full and not reduced
+  set_motion(full and not reduced)
+  set_breadcrumbs(full)
+  set_scrollbar(full)
+  set_rainbow(full)
+  set_context(full)
+  set_colors(full)
+  state.mode_highlights = full
+  vim.g.snacks_indent = true
+  if not full then
+    require("config.palette").apply_highlights()
+  end
+
+  vim.notify("Rice Profile: " .. (full and "FULL RICE" or "LIGHTWEIGHT"), vim.log.levels.INFO)
+end
+
+function M.toggle_profile()
+  M.apply_profile(state.profile == "full" and "lightweight" or "full")
+end
+
+function M.setup()
+  if state.profile == "lightweight" then
+    vim.schedule(function()
+      M.apply_profile("lightweight")
+    end)
+  end
+
+  if not (Snacks and Snacks.toggle) then
+    return
+  end
+
+  -- Preserve <leader>ua as master motion toggle (now also controls tiny-glimmer).
+  Snacks.toggle({
+    name = "Editor animations",
+    get = function()
+      return vim.g.snacks_animate ~= false
+    end,
+    set = set_motion,
+  }):map("<leader>ua")
+
+  Snacks.toggle({
+    name = "Rice Profile (Full / Lightweight)",
+    get = function()
+      return state.profile == "full"
+    end,
+    set = function(enabled)
+      M.apply_profile(enabled and "full" or "lightweight")
+    end,
+  }):map("<leader>urp")
+
+  Snacks.toggle({
+    name = "Editing Micro-Animations (Glimmer)",
+    get = function()
+      return vim.g.rice_glimmer ~= false and vim.env.NVIM_REDUCED_MOTION ~= "1"
+    end,
+    set = function(enabled)
+      vim.g.rice_glimmer = enabled
+      local ok, tg = pcall(require, "tiny-glimmer")
+      if ok then
+        pcall(enabled and tg.enable or tg.disable)
+      end
+    end,
+  }):map("<leader>urg")
+
+  Snacks.toggle({
+    name = "Interactive Breadcrumbs (Dropbar)",
+    get = function()
+      return vim.g.rice_breadcrumbs ~= false
+    end,
+    set = set_breadcrumbs,
+  }):map("<leader>urb")
+
+  Snacks.toggle({
+    name = "Scope Chunks & Indent Guides",
+    get = function()
+      return vim.g.snacks_indent ~= false
+    end,
+    set = function(enabled)
+      vim.g.snacks_indent = enabled
+      if Snacks.indent then
+        pcall(enabled and Snacks.indent.enable or Snacks.indent.disable)
+      end
+    end,
+  }):map("<leader>urs")
+
+  Snacks.toggle({
+    name = "Rainbow Delimiters",
+    get = function()
+      return vim.g.rice_rainbow ~= false
+    end,
+    set = function(enabled)
+      vim.g.rice_rainbow = enabled
+      set_rainbow(enabled)
+    end,
+  }):map("<leader>urr")
+
+  Snacks.toggle({
+    name = "Sticky Code Context",
+    get = function()
+      local ok, tc = pcall(require, "treesitter-context")
+      return ok and tc.enabled()
+    end,
+    set = set_context,
+  }):map("<leader>urc")
+
+  Snacks.toggle({
+    name = "Intelligent Scrollbar (Satellite)",
+    get = function()
+      return vim.g.rice_scrollbar ~= false
+    end,
+    set = function(enabled)
+      vim.g.rice_scrollbar = enabled
+      set_scrollbar(enabled)
+    end,
+  }):map("<leader>urv")
+
+  Snacks.toggle({
+    name = "Markdown Rendering",
+    get = function()
+      return vim.g.rice_markdown ~= false
+    end,
+    set = function(enabled)
+      vim.g.rice_markdown = enabled
+      local ok, rm = pcall(require, "render-markdown")
+      if ok then
+        pcall(enabled and rm.enable or rm.disable)
+      end
+    end,
+  }):map("<leader>urm")
+
+  Snacks.toggle({
+    name = "Inline Color Swatches",
+    get = function()
+      return vim.g.rice_colors ~= false
+    end,
+    set = function(enabled)
+      vim.g.rice_colors = enabled
+      set_colors(enabled)
+    end,
+  }):map("<leader>urk")
+
+  Snacks.toggle({
+    name = "Compact Inline Diagnostics",
+    get = function()
+      return vim.g.rice_inline_diag ~= false
+    end,
+    set = function(enabled)
+      vim.g.rice_inline_diag = enabled
+      set_inline_diag(enabled)
+    end,
+  }):map("<leader>urd")
+
+  Snacks.toggle({
+    name = "Dynamic Mode Highlights",
+    get = function()
+      return state.mode_highlights
+    end,
+    set = function(enabled)
+      state.mode_highlights = enabled
+      if not enabled then
+        require("config.palette").apply_highlights()
+      end
+    end,
+  }):map("<leader>urh")
+
+  vim.keymap.set("n", "<leader>urM", M.cycle_motion_level, { desc = "Cycle Motion (Full / Subtle / Reduced)" })
+end
+
+return M
