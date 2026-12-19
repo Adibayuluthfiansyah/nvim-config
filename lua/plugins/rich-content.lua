@@ -27,7 +27,11 @@ return {
       if vim.lsp and vim.lsp.document_color and vim.lsp.document_color.enable then
         pcall(vim.lsp.document_color.enable, false)
       end
-      require("nvim-highlight-colors").setup(opts)
+      local colors = require("nvim-highlight-colors")
+      colors.setup(opts)
+      if vim.g.rice_colors == false then
+        colors.turnOff()
+      end
     end,
   },
 
@@ -78,7 +82,10 @@ return {
     opts = function()
       local icons = palette.icons.dap
       vim.fn.sign_define("DapBreakpoint", { text = icons.Breakpoint, texthl = "DapBreakpoint" })
-      vim.fn.sign_define("DapBreakpointCondition", { text = icons.BreakpointCondition, texthl = "DapBreakpointCondition" })
+      vim.fn.sign_define(
+        "DapBreakpointCondition",
+        { text = icons.BreakpointCondition, texthl = "DapBreakpointCondition" }
+      )
       vim.fn.sign_define("DapBreakpointRejected", { text = icons.BreakpointRejected, texthl = "DiagnosticError" })
       vim.fn.sign_define("DapLogPoint", { text = icons.LogPoint, texthl = "DapLogPoint" })
       vim.fn.sign_define("DapStopped", { text = icons.Stopped, texthl = "DiagnosticWarn", linehl = "DapStoppedLine" })

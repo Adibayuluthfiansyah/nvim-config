@@ -1,27 +1,44 @@
-local palette = require("config.palette")
-local c = palette.colors
 local native_motion = vim.g.neovide ~= nil
 local reduced_motion = vim.env.NVIM_REDUCED_MOTION == "1" or vim.env.NVIM_RICE_PROFILE == "lightweight"
 
+local function edit_fade(group)
+  return {
+    enabled = true,
+    default_animation = {
+      name = "fade",
+      settings = {
+        from_color = group,
+        to_color = "SnacksDashboardNormal",
+        max_duration = 120,
+        min_duration = 72,
+      },
+    },
+  }
+end
+
 return {
+  {
+    "gbprod/yanky.nvim",
+    optional = true,
+    opts = { highlight = { on_put = true, on_yank = false, timer = 110 } },
+  },
   {
     "sphamba/smear-cursor.nvim",
     event = "VeryLazy",
     cond = not native_motion,
     opts = {
-      enabled = not reduced_motion,
-      cursor_color = c.green,
+      enabled = not reduced_motion and not require("config.rice").native_trail(),
       hide_target_hack = true,
-      smear_between_buffers = true,
+      smear_between_buffers = false,
       smear_to_cmd = false,
-      smear_insert_mode = true,
+      smear_insert_mode = false,
       smear_terminal_mode = false,
       stiffness = 0.48,
       trailing_stiffness = 0.28,
       anticipation = 0.08,
       damping = 0.8,
       gradient_exponent = 0.7,
-      max_length = 16,
+      max_length = 5,
       max_length_insert_mode = 1.5,
       max_kept_windows = 12,
       filetypes_disabled = {
@@ -51,7 +68,7 @@ return {
       return {
         cursor = { enable = false },
         scroll = { enable = false },
-        resize = { timing = timing({ duration = 65, unit = "total" }) },
+        resize = { enable = false }, -- Keep dragged separators under the pointer.
         open = transition,
         close = vim.deepcopy(transition),
       }
@@ -62,8 +79,8 @@ return {
     opts = {
       scroll = {
         enabled = not native_motion,
-        animate = { duration = { step = 10, total = 120 }, easing = "outQuad" },
-        animate_repeat = { delay = 100, duration = { step = 8, total = 48 }, easing = "linear" },
+        animate = { duration = { step = 9, total = 100 }, easing = "outQuad" },
+        animate_repeat = { delay = 100, duration = { step = 6, total = 32 }, easing = "linear" },
         filter = function(buf)
           return vim.g.snacks_scroll ~= false
             and vim.b[buf].snacks_scroll ~= false
@@ -97,8 +114,8 @@ return {
           },
         },
         animate = {
-          enabled = not native_motion and not reduced_motion,
-          duration = { step = 12, total = 110 },
+          enabled = not native_motion and require("config.rice").motion_level() == "full",
+          duration = { step = 8, total = 72 },
         },
         filter = function(buf)
           return vim.g.snacks_indent ~= false
@@ -116,62 +133,19 @@ return {
     opts = {
       enabled = not reduced_motion,
       disable_warnings = true,
-      refresh_interval_ms = 8,
+      refresh_interval_ms = 16,
       overwrite = {
-        auto_map = true,
-        yank = {
-          enabled = true,
-          default_animation = {
-            name = "fade",
-            settings = {
-              from_color = c.yellow,
-              to_color = c.bg,
-              max_duration = 180,
-              min_duration = 120,
-            },
-          },
-        },
+        auto_map = false,
+        yank = edit_fade("HorizonYank"),
         paste = {
-          -- Disabled so yanky.nvim paste-ring (p/P) stays 100% intact.
+          -- Yanky owns p/P and range feedback.
           enabled = false,
         },
-        search = {
-          enabled = true,
-          default_animation = {
-            name = "pulse",
-            settings = {
-              from_color = c.orange,
-              to_color = c.bg,
-              max_duration = 180,
-              pulse_count = 1,
-              intensity = 1.05,
-            },
-          },
-        },
-        undo = {
-          enabled = true,
-          default_animation = {
-            name = "fade",
-            settings = {
-              from_color = c.pink,
-              to_color = c.bg,
-              max_duration = 180,
-              min_duration = 120,
-            },
-          },
-        },
-        redo = {
-          enabled = true,
-          default_animation = {
-            name = "fade",
-            settings = {
-              from_color = c.cyan,
-              to_color = c.bg,
-              max_duration = 180,
-              min_duration = 120,
-            },
-          },
-        },
+        -- The search hook clears CurSearch, including in Reduced Motion.
+        search = { enabled = false },
+        -- Native history runs synchronously in config.autocmds.
+        undo = { enabled = false },
+        redo = { enabled = false },
       },
     },
   },

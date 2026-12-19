@@ -15,6 +15,29 @@ return {
   { import = "plugins.tmux-navigator" },
   { import = "plugins.typos-lsp" },
   { import = "plugins.ui" },
+  {
+    "mfussenegger/nvim-dap",
+    optional = true,
+    opts = function()
+      -- CodeLLDB listens on IPv4 even when localhost resolves to IPv6 first.
+      local adapter = require("dap").adapters.codelldb
+      if type(adapter) == "table" and adapter.host == "localhost" then
+        adapter.host = "127.0.0.1"
+      end
+    end,
+  },
+  {
+    "jay-babu/mason-nvim-dap.nvim",
+    optional = true,
+    opts = {
+      handlers = {
+        codelldb = function(config)
+          config.adapters.host = "127.0.0.1"
+          require("mason-nvim-dap").default_setup(config)
+        end,
+      },
+    },
+  },
   -- Keep account sign-in an explicit action for fresh installs.
   { "zbirenbaum/copilot.lua", build = false },
   {

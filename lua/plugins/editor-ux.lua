@@ -158,12 +158,15 @@ return {
   {
     "nvim-treesitter/nvim-treesitter-context",
     opts = {
-      enable = true,
       max_lines = 2,
       multiline_threshold = 1,
       trim_scope = "outer",
       mode = "cursor",
     },
+    config = function(_, opts)
+      opts.enable = vim.g.rice_context ~= false
+      require("treesitter-context").setup(opts)
+    end,
   },
 
   {
@@ -171,7 +174,7 @@ return {
     event = { "BufReadPost", "BufNewFile" },
     opts = {
       current_only = false,
-      winblend = 15,
+      winblend = 0,
       zindex = 40,
       excluded_filetypes = excluded_fts,
       handlers = {

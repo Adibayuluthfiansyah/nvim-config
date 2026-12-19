@@ -3,8 +3,9 @@ local M = {}
 
 local state = {
   profile = vim.env.NVIM_RICE_PROFILE == "lightweight" and "lightweight" or "full",
-  motion = vim.env.NVIM_REDUCED_MOTION == "1" and "reduced" or "full",
+  motion = (vim.env.NVIM_REDUCED_MOTION == "1" or vim.env.NVIM_RICE_PROFILE == "lightweight") and "reduced" or "full",
   mode_highlights = true,
+  glimmer = true,
 }
 
 function M.profile()
@@ -19,6 +20,10 @@ function M.mode_highlights_enabled()
   return state.mode_highlights
 end
 
+function M.native_trail()
+  return vim.g.neovide ~= nil or vim.env.KITTY_WINDOW_ID ~= nil or vim.env.TERM == "xterm-kitty"
+end
+
 function M.set_motion_level(level)
   if level ~= "full" and level ~= "subtle" and level ~= "reduced" then
     return
@@ -27,15 +32,19 @@ function M.set_motion_level(level)
   local is_full = (level == "full")
   local is_active = (level ~= "reduced")
 
+  vim.g.rice_glimmer = is_active and state.glimmer
+  vim.g.snacks_scroll = is_active
   vim.g.snacks_animate = is_active
+  vim.g.snacks_animate_indent = is_full and vim.g.neovide == nil
   vim.g.minianimate_disable = not is_full
+  vim.api.nvim_exec_autocmds("User", { pattern = "HorizonMotion", modeline = false })
   if package.loaded["smear_cursor"] then
-    require("smear_cursor").enabled = is_full
+    require("smear_cursor").enabled = is_full and not M.native_trail()
   end
   if package.loaded["tiny-glimmer"] then
     local ok, tg = pcall(require, "tiny-glimmer")
     if ok then
-      pcall(is_active and tg.enable or tg.disable)
+      pcall(vim.g.rice_glimmer and tg.enable or tg.disable)
     end
   end
   if package.loaded["treewalker"] then
@@ -49,7 +58,7 @@ end
 function M.cycle_motion_level()
   local next_level = state.motion == "full" and "subtle" or (state.motion == "subtle" and "reduced" or "full")
   M.set_motion_level(next_level)
-  vim.notify("Motion Level: " .. next_level:upper(), vim.log.levels.INFO)
+  vim.notify("Motion · " .. next_level:gsub("^%l", string.upper), vim.log.levels.INFO)
 end
 
 local function set_motion(enabled)
@@ -80,6 +89,9 @@ end
 
 local function set_rainbow(enabled)
   vim.g.rice_rainbow = enabled
+  if not enabled and not package.loaded["rainbow-delimiters"] then
+    return
+  end
   local ok, rd = pcall(require, "rainbow-delimiters")
   if ok then
     for _, buf in ipairs(vim.api.nvim_list_bufs()) do
@@ -91,6 +103,10 @@ local function set_rainbow(enabled)
 end
 
 local function set_context(enabled)
+  vim.g.rice_context = enabled
+  if not enabled and not package.loaded["treesitter-context"] then
+    return
+  end
   local ok, tc = pcall(require, "treesitter-context")
   if ok then
     if enabled then
@@ -103,6 +119,9 @@ end
 
 local function set_colors(enabled)
   vim.g.rice_colors = enabled
+  if not enabled and not package.loaded["nvim-highlight-colors"] then
+    return
+  end
   local ok, hc = pcall(require, "nvim-highlight-colors")
   if ok then
     if enabled then
@@ -134,7 +153,6 @@ function M.apply_profile(name)
   local full = (name == "full")
   local reduced = vim.env.NVIM_REDUCED_MOTION == "1"
 
-  vim.g.rice_glimmer = full and not reduced
   set_motion(full and not reduced)
   set_breadcrumbs(full)
   set_scrollbar(full)
@@ -147,7 +165,7 @@ function M.apply_profile(name)
     require("config.palette").apply_highlights()
   end
 
-  vim.notify("Rice Profile: " .. (full and "FULL RICE" or "LIGHTWEIGHT"), vim.log.levels.INFO)
+  vim.notify(full and "Full Rice" or "Lightweight", vim.log.levels.INFO)
 end
 
 function M.toggle_profile()
@@ -185,12 +203,19 @@ function M.setup()
   }):map("<leader>urp")
 
   Snacks.toggle({
-    name = "Editing Micro-Animations (Glimmer)",
+    name = "Edit feedback",
+    notify = false,
     get = function()
-      return vim.g.rice_glimmer ~= false and vim.env.NVIM_REDUCED_MOTION ~= "1"
+      return vim.g.rice_glimmer ~= false and state.motion ~= "reduced"
     end,
     set = function(enabled)
+      if state.motion == "reduced" then
+        vim.notify("Edit feedback stays static in Reduced Motion")
+        return
+      end
+      state.glimmer = enabled
       vim.g.rice_glimmer = enabled
+      vim.notify(enabled and "Edit feedback · Animated" or "Edit feedback · Static")
       local ok, tg = pcall(require, "tiny-glimmer")
       if ok then
         pcall(enabled and tg.enable or tg.disable)

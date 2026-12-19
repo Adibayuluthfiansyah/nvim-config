@@ -1,93 +1,79 @@
-# Neovim Config
+# MORN1NGST4R · Event Horizon
 
-> *My Neovim config. It works for me. Your mileage is your problem.*
+A keyboard-first LazyVim configuration. V4 pairs Monokai Pro syntax with a solid Refined Dark background. Start in Orbit, open a project and follow a function from its definition to a breakpoint.
 
-My personal [LazyVim](https://github.com/LazyVim/LazyVim) setup. Darker than necessary, smoother than it needs to be.
+[![Orbit dashboard with keyboard focus moving between file, workspace and tool shortcuts](assets/demo/showcase.gif)](assets/demo/showcase.gif)
 
-Ultra Black Monokai, smooth motion, and everything I need for daily coding.
+[Try it](#try-it) · [Navigation](#navigation) · [Workspaces](#workspaces) · [Language tools](#language-tools)
 
-![Neovim Config Ultra Black Monokai showcase — Chiseled Steel 3D NEOVIM dashboard, Explorer, code editing, Picker, and Markdown docs](assets/demo/showcase.gif)
+## Try it
 
-## Highlights
+Use Neovim 0.12+ and the tree-sitter CLI 0.26.1+. Tested on Linux with Neovim 0.12.6. Install Git, curl, tar, unzip, ripgrep, fd and a C compiler. Some Mason packages also need Node.js, npm or Python with pip. Use a true-color terminal with a Nerd Font for the icons. The demos use FiraCode Nerd Font at 9 pt. Kitty, tmux and Omarchy are optional.
 
-- **Ultra Black Monokai**: Near-black surfaces across the editor, Explorer, statusline, bufferline, and floating windows, paired with authentic Monokai syntax colors inside source files.
-- **Chiseled Steel 3D Dashboard**: A custom heavy-metal-inspired `NEOVIM` wordmark with dimensional monochromatic green shading and a short startup emergence animation. Falls back to the original six-row LazyVim artwork on narrow terminals or whenever you prefer it.
-- **Smooth, restrained motion**: Green cursor trails, smooth scrolling, animated rounded scope guides, gentle split transitions, and quick micro-animations for yank, undo, redo, and search.
-- **Modern editing & navigation**: Interactive breadcrumbs, compact inline diagnostics with cursor-line wrapping, live diff previews for code actions, syntax-tree movement and node swapping, floating fold previews, visual-only whitespace, and inline color swatches.
-- **Workspaces & profiles**: Switch between **Studio**, **Focus**, **Debug**, **Git**, and **Docs** layouts without losing unsaved buffers. Run **Full Rice** by default, switch to **Lightweight** on remote or smaller terminals, or cycle motion between **Full**, **Subtle**, and **Reduced**.
+Start with an isolated app name to keep your current configuration, plugins, state and cache separate.
+
+```sh
+git clone https://github.com/Adibayuluthfiansyah/nvim-config.git "${XDG_CONFIG_HOME:-$HOME/.config}/nvim-monokai" &&
+  NVIM_APPNAME=nvim-monokai nvim
+```
+
+First launch uses [lazy-lock.json](lazy-lock.json) for plugin revisions and seeds the active extras from [lazyvim.defaults.json](lazyvim.defaults.json). Keep the editor open while plugins, parsers and tools download. Once the installs finish, restart with the same app name, then run `:checkhealth` and `:Mason`. The lockfile covers Neovim plugins. Mason packages, parser binaries and language runtimes are managed separately.
 
 <details>
-<summary>More demos: motion &amp; editing feedback, diagnostics &amp; workspaces</summary>
+<summary>Install as your default Neovim configuration</summary>
 
-![Cursor trails, editing feedback, visual whitespace, and floating fold preview](assets/demo/motion.gif)
+The following block moves an existing config or symlink to a timestamped backup. Keep the printed backup path.
 
-![Compact diagnostics, Studio workspace, visual undo diff, and Lightweight profile](assets/demo/workflow.gif)
+```sh
+(
+  set -eu
+  cfg="${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
+  if [ -e "$cfg" ] || [ -L "$cfg" ]; then
+    backup="$cfg.bak-$(date +%Y%m%d-%H%M%S)"
+    [ ! -e "$backup" ] && [ ! -L "$backup" ] || exit 1
+    mv -- "$cfg" "$backup"
+    printf 'Saved %s\n' "$backup"
+  fi
+  git clone https://github.com/Adibayuluthfiansyah/nvim-config.git "$cfg"
+)
+```
+
+Run `nvim` once cloning succeeds. To restore the backup, close Neovim, move the new directory aside and move the saved directory or symlink back to its original path. Restoring the config alone leaves installed tooling and caches in place.
 
 </details>
 
-## Requirements
+## Navigation
 
-Tested on **Linux** with **Neovim `0.12.6`**. Other operating systems and older Neovim versions have not been tested. Kitty, tmux, and Omarchy are optional.
+Launch `nvim` without a file to see Orbit. Use `j` and `k` to change rows, `Tab` and `Shift-Tab` to move across a row, and `Enter` to run the highlighted action. Direct shortcuts work immediately.
 
-- **Required**:
-  - [Neovim](https://neovim.io/) (tested on `0.12.6`)
-  - `git`, `ripgrep` (`rg`), `fd`
-  - A C compiler (`gcc` or `clang`) and `tree-sitter-cli` (for Treesitter parsers)
-  - A true-color terminal
-- **Recommended**:
-  - A [Nerd Font](https://www.nerdfonts.com/) (such as JetBrainsMono Nerd Font) for icons
-  - A clipboard utility (`wl-copy` on Wayland or `xclip`/`xsel` on X11)
-- **Optional** (install only what you actually use):
-  - Language runtimes (`node`/`npm`, `python3`, `go`, `cargo`/`rustup`, `php`) for their matching Mason LSPs, formatters, and linters
-  - [Kitty](https://sw.kovidgoyal.net/kitty/) (or another Kitty Graphics Protocol terminal) + ImageMagick (`magick`) for inline image previews
-  - `tmux` for seamless Neovim/tmux split navigation (`<C-h/j/k/l>`); add `set -g allow-passthrough on` to `~/.tmux.conf` if you want inline images inside tmux
-  - `gh` CLI for GitHub PR and issue reviews (`octo.nvim`)
+| Open | Workspace | Tools |
+| --- | --- | --- |
+| `f` Find files | `p` Projects | `c` Edit config |
+| `g` Search text | `w` Workspaces | `l` Plugins |
+| `r` Recent files | `m` Toggle profile | `x` Lazy extras |
+| `n` New buffer | `s` Resume session | `q` Quit |
 
-## Installation
+**Sharing your screen?** Start with `NVIM_ORBIT_PRIVATE=1 nvim` to hide recent files and the session path on Orbit. The `s` shortcut still restores the session. Pressing `r` opens the full recent-file picker.
 
-### Standard install (with safe timestamped backup)
+By default, Orbit skips common credential filenames and sensitive directories such as `.env`, `*.pem` and `.ssh/`. This is a filename filter. It leaves your history, Explorer and editor buffers alone.
 
-This backs up any existing Neovim config directory or symlink to a unique timestamped path and aborts before cloning if the backup fails:
+The [Orbit artwork](lua/config/orbit/) uses precomputed ASCII and highlight groups at 86, 56 and 44 columns. Short windows can skip the artwork. Set `vim.g.dashboard_art = "classic"` in [options.lua](lua/config/options.lua) for the original LazyVim header on wide screens.
 
-```sh
-NVIM_CFG="${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
-if [ -e "$NVIM_CFG" ] || [ -L "$NVIM_CFG" ]; then
-  BACKUP="${NVIM_CFG}.bak-$(date +%Y%m%d-%H%M%S)"
-  [ ! -e "$BACKUP" ] && [ ! -L "$BACKUP" ] || { echo "Backup path exists: $BACKUP" >&2; exit 1; }
-  mv -- "$NVIM_CFG" "$BACKUP" || { echo "Backup failed; aborting install." >&2; exit 1; }
-  echo "Backed up existing config to: $BACKUP"
-fi
-git clone https://github.com/Adibayuluthfiansyah/nvim-config.git "$NVIM_CFG"
-nvim
-```
+### Explorer
 
-If cloning fails or you want your previous config back right away, move the backup back into place:
+The gold mark tracks the open file. Its parent folders stay warm as the selection moves. Use `h` and `l` to collapse and expand a branch, or drag the divider for longer paths. Below 92 columns the tree opens in a temporary panel.
 
-```sh
-mv -- "$BACKUP" "$NVIM_CFG"
-```
+Hidden and ignored files are visible by default. Press `H` and `I` in the list to toggle them.
 
-### Isolated install (`NVIM_APPNAME`)
+[![Explorer navigation in a mixed-language project, with a branch collapsing and reopening in Refined Dark, followed by Flexoki Light](assets/demo/workflow.gif)](assets/demo/workflow.gif)
 
-Try this config without touching your existing Neovim config, plugins, state, or cache:
+[Studio in Refined Dark](assets/screens/studio.png) · [Same project in Flexoki Light](assets/screens/light.png)
 
-```sh
-git clone https://github.com/Adibayuluthfiansyah/nvim-config.git "${XDG_CONFIG_HOME:-$HOME/.config}/nvim-monokai"
-NVIM_APPNAME=nvim-monokai nvim
-```
+### Editor shortcuts
 
-## First-Time Setup
+In Monokai Pro, the current search match stays orange as you move with `n` and `N`. Other matches keep a muted background.
 
-- **Automatic bootstrap**: On first launch, `lazy.nvim` bootstraps itself, installs pinned plugin revisions from `lazy-lock.json`, and seeds `lazyvim.json` from `lazyvim.defaults.json`. Restart Neovim once installation finishes, then run `:checkhealth` to inspect your environment.
-- **Language tooling**: Run `:Mason` to install or review LSP servers, formatters, linters, and debug adapters for the languages you work with.
-- **Optional account-backed integrations** (never required for core editing):
-  - **Copilot**: Run `:Copilot auth` to enable AI completions.
-  - **Octo**: Authenticate with `gh auth login` for GitHub PR and issue workflows.
-  - **Kulala**: Works on public HTTP endpoints without authentication; protected endpoints require your own credentials or headers.
-
-## Getting Started
-
-Space (`<Space>`) is the leader key. Press `<Space>` and pause anytime to browse menus with Which-Key.
+Space is the leader. Pause after pressing it to see available commands in Which-key.
 
 | Keys | Action |
 | --- | --- |
@@ -103,61 +89,76 @@ Space (`<Space>`) is the leader key. Press `<Space>` and pause anytime to browse
 | `<Space>gd` / `<Space>gH` | Diffview / Git hunks |
 | `<Space>uWp` | Pick workspace (Studio / Focus / Debug / Git / Docs) |
 | `<Space>ua` / `<Space>urM` | Toggle animations / Cycle Full → Subtle → Reduced motion |
+| `<Space>urg` | Toggle animated edit feedback for this session. Reduced Motion keeps it off. |
 | `<Space>urp` | Switch between Full Rice and Lightweight profile |
 
-## Customization
+## Workspaces
 
-- **Lightweight mode**: Press `<Space>urp` or launch with `NVIM_RICE_PROFILE=lightweight nvim`. Keeps LSP and dev tooling active while disabling decorative overlays and animations.
-- **Reduced motion**: Launch with `NVIM_REDUCED_MOTION=1 nvim`, or cycle `<Space>urM` at runtime.
-- **Classic dashboard artwork**: Set `vim.g.dashboard_art = "classic"` in `lua/config/options.lua` to use the original six-row LazyVim ASCII header.
-- **Optional Omarchy theme sync**: Launch with `NVIM_THEME=omarchy nvim` to follow `lua/plugins/theme.lua`. If the file is missing, it falls back cleanly to Ultra Black Monokai.
-- **Personal tweaks**: Edit `lua/config/options.lua`, `lua/config/keymaps.lua`, or add plugin specs under `lua/plugins/`.
+| Shortcut | Workspace | What changes |
+| --- | --- | --- |
+| `<Space>uWs` | Studio | Open the project tree and bring breadcrumbs back. |
+| `<Space>uWf` | Focus | Center the current buffer and dim code outside the active scope. |
+| `<Space>uWd` | Debug | Open DAP panels and follow the amber execution line in Monokai Pro. |
+| `<Space>uWg` | Git | Review changes in Diffview. |
+| `<Space>uWm` | Docs | Wrap text at word boundaries and enable Markdown rendering. |
+| `<Space>uWr` | Reset | Close workspace panels and restore reading options. |
 
-## Known Limitations & Troubleshooting
+### A debugging session
 
-- **Platform & version scope**: Verified on Linux with Neovim `0.12.6`. macOS and Windows are untested.
-- **Dependency pinning boundary**: `lazy-lock.json` pins Neovim plugin commits, not external Mason packages, Treesitter parser binaries, or system language runtimes. Running `:TSUpdate` may update parsers beyond the tested versions.
-- **Verification scope**: Core UI, Treesitter parsing, folding, diagnostics, workspaces, profiles, and Git helpers were functionally tested; `conform.nvim`, `nvim-dap`, `neotest`, `tiny-code-action`, and `treewalker` were verified via module-load checks rather than full end-to-end language suites.
-- **Inline images**: Require a Kitty Graphics Protocol terminal and `magick` (plus `set -g allow-passthrough on` inside `tmux`). Unsupported terminals degrade gracefully without errors.
-- **Missing icons / stalled install / Mason errors**: Select a Nerd Font in your terminal; run `nvim --headless "+Lazy! restore" +qa` to sync pinned plugins; ensure the matching language runtime is on `PATH` before installing Mason packages.
+Helios is a small example project used for these recordings. Six voltage readings go into a C function. CodeLLDB stops just before the first `printf`. The watch panel shows a mean of 42 mV, with a minimum of 18 and a maximum of 76.
 
-## Updates & Rollback
+[![Neovim paused at line 37 with three evaluated C variables in the watch panel](assets/screens/debug.png)](assets/screens/debug.png)
 
-Check your branch and save or commit any local edits before updating, then fast-forward and restore locked plugins:
+Open the full-resolution views to compare [Focus on the C loop](assets/screens/focus.png), [TypeScript with vtsls](assets/screens/typescript.png) and [Docs with a Markdown table](assets/screens/docs.png).
 
-```sh
-git -C "${XDG_CONFIG_HOME:-$HOME/.config}/nvim" status --short --branch
-git -C "${XDG_CONFIG_HOME:-$HOME/.config}/nvim" pull --ff-only
-nvim --headless "+Lazy! restore" +qa
-```
+### Motion and profiles
 
-For an isolated `NVIM_APPNAME=nvim-monokai` install:
+[![Removing a printf line in C, putting it back, undoing and redoing the edit, then opening the header in a split](assets/demo/motion.gif)](assets/demo/motion.gif)
 
-```sh
-git -C "${XDG_CONFIG_HOME:-$HOME/.config}/nvim-monokai" pull --ff-only
-NVIM_APPNAME=nvim-monokai nvim --headless "+Lazy! restore" +qa
-```
+Click a GIF to open it at 1920 × 1080. The clips pause on selected frames so you can read the code.
 
-### Safe rollback to V2 (`430dcb1`)
-
-Preserve local changes first, then switch cleanly to a recovery branch at the V2 baseline commit `430dcb1` (works even after V3 is merged into `main`, and handles an existing `rollback/v2` branch safely):
+| Mode | Behaviour |
+| --- | --- |
+| Full | Short split transitions, smooth scroll and editing feedback. Kitty owns the cursor trail when detected. |
+| Subtle | Keep smooth scrolling and edit feedback. Splits, indent guides and the cursor move immediately. |
+| Reduced | Disable editor motion and keep brief static range cues. Terminal cursor effects remain independent. |
+| Lightweight | Start with reduced motion and fewer overlays while keeping language tools available. |
 
 ```sh
-NVIM_CFG="${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
-if git -C "$NVIM_CFG" show-ref --verify --quiet refs/heads/rollback/v2; then
-  git -C "$NVIM_CFG" switch rollback/v2
-else
-  git -C "$NVIM_CFG" switch -c rollback/v2 430dcb1
-fi
-nvim --headless "+Lazy! restore" +qa
+NVIM_REDUCED_MOTION=1 nvim
+NVIM_RICE_PROFILE=lightweight nvim
+NVIM_THEME=omarchy nvim
 ```
 
-Note: Rollback restores the configuration and locked plugin revisions; it does not downgrade separately managed Mason packages, Treesitter parsers, or local editor state. To return to V3 afterward:
+For the isolated install, add `NVIM_APPNAME=nvim-monokai` before the command. Standalone mode uses Monokai Pro. Omarchy mode reads the optional `lua/plugins/theme.lua` symlink when its target exists. A dangling link is expected on a standalone install. To try a light background in the running editor, use `:colorscheme flexoki-light`. Return with `:colorscheme monokai-pro`.
 
-```sh
-git -C "${XDG_CONFIG_HOME:-$HOME/.config}/nvim" switch main
-nvim --headless "+Lazy! restore" +qa
-```
+## Language tools
+
+Use `:checkhealth vim.lsp` inside a project to inspect attached clients and `:ConformInfo` to check formatters. Open the project root so tools can resolve local configuration.
+
+| Stack | Editor integration | Check the project |
+| --- | --- | --- |
+| TypeScript, JavaScript, React, Next.js | vtsls, Blink, Oxc | Use the project's package manager, local TypeScript and declared check or test scripts. |
+| Go | gopls, goimports, gofumpt, Delve | `go test ./...`, `go test -race ./...`, `go vet ./...` |
+| Rust | Rustaceanvim, rust-analyzer, rustfmt | `cargo check`, `cargo test`, `cargo clippy` |
+| C and C++ | clangd, clang-format, clang-tidy, CodeLLDB | Build with debug symbols. For CMake use `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` so clangd sees project flags. |
+| Python | Pyright, Ruff, venv-selector, debugpy | Select the project interpreter with `<Space>cv`. Run `python -m unittest` or `python -m pytest` in the matching environment. |
+
+For C debugging, build the executable in the same source tree, place a breakpoint with `<Space>db`, then start with `<Space>dc`. CodeLLDB uses IPv4 loopback. Check variables in Debug and use Quickfix or Trouble to revisit compiler errors.
+
+Neotest uses language adapters where configured. Keep project-specific build, test and dependency checks in the terminal. Use Kulala for HTTP requests and keep credentials out of tracked files.
+
+## Optional integrations and troubleshooting
+
+- If icons look broken, check the terminal font. For system clipboard support install `wl-copy` and `wl-paste` on Wayland, or `xclip` or `xsel` on X11.
+- Inline image previews need a compatible terminal and ImageMagick. tmux may also require `allow-passthrough` for these previews.
+- Copilot can download its server when you open a file, even before sign-in. If you are offline, expect a download warning. Use `:Copilot auth` to sign in. Octo uses the GitHub CLI and `gh auth login`.
+- If `tsc` or pytest is missing, check the project's dependencies and active environment before changing the editor. A working language server does not install the project's test runner.
+- Add personal plugin modules to [config/specs.lua](lua/config/specs.lua). The config imports an explicit list and keeps the optional Omarchy file separate.
+
+## Updates and recovery
+
+Save local edits before updating. Use a fast-forward update from the configuration directory, then run `:Lazy restore` and restart. For rollback, restore your saved configuration together with its lockfile and repeat `:Lazy restore`. The historical V2 baseline is `430dcb1`.
 
 ## License
 

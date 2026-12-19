@@ -1,10 +1,13 @@
 local palette = require("config.palette")
-local c = palette.colors
+local c = vim.deepcopy(palette.colors)
 
 return {
   {
     "LazyVim/LazyVim",
     opts = {
+      icons = {
+        dap = { Breakpoint = { " ", "DiagnosticError" }, BreakpointCondition = { " ", "DiagnosticWarn" } },
+      },
       colorscheme = function()
         require("monokai-pro").load()
         palette.apply_highlights()

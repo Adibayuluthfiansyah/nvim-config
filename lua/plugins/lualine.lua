@@ -1,38 +1,48 @@
 local palette = require("config.palette")
 local c = palette.colors
 
+local workspaces = require("config.workspaces")
+local labels = {
+  studio = { " Studio", "fg_sec" },
+  focus = { "◉ Focus", "fg_muted" },
+  debug = { " Debug", "accent" },
+  git = { " Git", "cyan" },
+  docs = { " Docs", "fg_sec" },
+}
+
 local function build_theme()
-  local pill = { bg = c.statusline_pill, fg = c.fg_sec }
+  require("config.surfaces").apply(palette)
+  local pill = { bg = c.statusline, fg = c.fg_sec }
   local base = { bg = c.statusline, fg = c.fg_muted }
   local inactive = { bg = c.bg_nc, fg = c.fg_muted }
   return {
     normal = {
-      a = { bg = c.green, fg = c.bg, gui = "bold" },
+      a = { bg = c.statusline, fg = c.accent, gui = "bold" },
       b = pill,
       c = base,
     },
     insert = {
-      a = { bg = c.cyan, fg = c.bg, gui = "bold" },
+      a = { bg = c.statusline, fg = c.cyan, gui = "bold" },
       b = pill,
       c = base,
     },
     visual = {
-      a = { bg = c.purple, fg = c.bg, gui = "bold" },
+      a = { bg = c.statusline, fg = c.purple, gui = "bold" },
       b = pill,
       c = base,
     },
     replace = {
-      a = { bg = c.pink, fg = c.bg, gui = "bold" },
+      a = { bg = c.statusline, fg = c.pink, gui = "bold" },
       b = pill,
       c = base,
     },
     command = {
-      a = { bg = c.yellow, fg = c.bg, gui = "bold" },
+      a = { bg = c.statusline, fg = c.yellow, gui = "bold" },
       b = pill,
       c = base,
     },
     terminal = {
-      a = { bg = c.orange, fg = c.bg, gui = "bold" },
+      a = { bg = c.statusline, fg = c.orange, gui = "bold" },
       b = pill,
       c = base,
     },
@@ -54,12 +64,12 @@ return {
   "nvim-lualine/lualine.nvim",
   opts = function(_, opts)
     opts.options = opts.options or {}
-    opts.options.theme = palette.is_monokai() and build_theme() or "auto"
+    opts.options.theme = build_theme
     opts.options.globalstatus = true
-    opts.options.section_separators = { left = "", right = "" }
+    opts.options.section_separators = { left = "", right = "" }
     opts.options.component_separators = { left = "", right = "" }
     opts.options.disabled_filetypes = {
-      statusline = {},
+      statusline = { "snacks_dashboard" },
       winbar = {},
     }
 
@@ -84,7 +94,7 @@ return {
           end
           return mode:sub(1, 1) .. mode:sub(2):lower()
         end,
-        separator = { left = "", right = "" },
+        separator = "",
         padding = { left = 1, right = 1 },
       },
     }
@@ -93,7 +103,9 @@ return {
       {
         "branch",
         icon = palette.icons.git.branch,
-        color = { fg = c.purple, bg = c.statusline_pill, gui = "bold" },
+        color = function()
+          return { fg = c.fg_sec, bg = c.statusline }
+        end,
         on_click = function()
           pcall(vim.cmd, "DiffviewOpen")
         end,
@@ -101,14 +113,14 @@ return {
       {
         "diff",
         symbols = {
-          added = palette.icons.git.added,
-          modified = palette.icons.git.modified,
-          removed = palette.icons.git.removed,
+          added = "+",
+          modified = "~",
+          removed = "-",
         },
         diff_color = {
-          added = { fg = c.green },
-          modified = { fg = c.yellow },
-          removed = { fg = c.pink },
+          added = "GitSignsAdd",
+          modified = "GitSignsChange",
+          removed = "GitSignsDelete",
         },
         cond = is_wide(90),
         on_click = function()
@@ -142,14 +154,18 @@ return {
             or vim.b.snacks_explorer == true
             or vim.bo.filetype:match("^snacks_picker") ~= nil
         end,
-        color = { fg = c.fg_muted, bg = c.statusline },
+        color = function()
+          return { fg = c.fg_muted, bg = c.statusline }
+        end,
       },
       {
         LazyVim.lualine.pretty_path({ modified_sign = " ●", length = 3 }),
         cond = function()
           return vim.bo.buftype == "" and vim.bo.filetype ~= "snacks_dashboard"
         end,
-        color = { fg = c.fg_sec, bg = c.statusline },
+        color = function()
+          return { fg = c.fg_sec, bg = c.statusline }
+        end,
       },
       {
         "diagnostics",
@@ -160,10 +176,10 @@ return {
           hint = palette.icons.diagnostics.Hint,
         },
         diagnostics_color = {
-          error = { fg = c.pink },
-          warn = { fg = c.yellow },
-          info = { fg = c.cyan },
-          hint = { fg = c.purple },
+          error = "DiagnosticError",
+          warn = "DiagnosticWarn",
+          info = "DiagnosticInfo",
+          hint = "DiagnosticHint",
         },
         on_click = function()
           pcall(vim.cmd, "Trouble diagnostics toggle")
@@ -180,7 +196,9 @@ return {
         cond = function()
           return vim.fn.reg_recording() ~= ""
         end,
-        color = { fg = c.pink, bg = c.statusline, gui = "bold" },
+        color = function()
+          return { fg = c.pink, bg = c.statusline, gui = "bold" }
+        end,
       },
       {
         function()
@@ -189,30 +207,35 @@ return {
         cond = function()
           return package.loaded["dap"] and require("dap").status() ~= ""
         end,
-        color = { fg = c.orange, bg = c.statusline, gui = "bold" },
+        color = function()
+          return { fg = c.orange, bg = c.statusline, gui = "bold" }
+        end,
       },
       {
         function()
           local clients = vim.lsp.get_clients({ bufnr = 0, name = "copilot" })
           return #clients > 0 and "" or ""
         end,
-        cond = is_wide(105),
-        color = { fg = c.cyan, bg = c.statusline },
+        cond = function()
+          return vim.o.columns >= 105 and workspaces.current() ~= "focus"
+        end,
+        color = function()
+          return { fg = c.cyan, bg = c.statusline }
+        end,
         on_click = function()
           pcall(vim.cmd, "Copilot status")
         end,
       },
       {
         function()
-          local ok, ws = pcall(require, "config.workspaces")
-          if not ok then
-            return ""
-          end
-          local cur = ws.current()
-          return cur ~= "default" and ("󰙅 " .. cur) or ""
+          local label = labels[workspaces.current()]
+          return label and label[1] or ""
         end,
-        cond = is_wide(100),
-        color = { fg = c.yellow, bg = c.statusline },
+        cond = is_wide(78),
+        color = function()
+          local label = labels[workspaces.current()]
+          return { fg = label and c[label[2]] or c.fg_sec, bg = c.statusline }
+        end,
         on_click = function()
           require("config.workspaces").pick()
         end,
@@ -223,10 +246,14 @@ return {
           if not ok then
             return ""
           end
-          return rice.profile() == "lightweight" and "󰌪 LITE" or "󰣇 V3"
+          return rice.profile() == "lightweight" and "Lightweight" or "V4"
         end,
-        cond = is_wide(115),
-        color = { fg = c.fg_muted, bg = c.statusline },
+        cond = function()
+          return vim.o.columns >= 115 and workspaces.current() == "default"
+        end,
+        color = function()
+          return { fg = c.fg_muted, bg = c.statusline }
+        end,
         on_click = function()
           require("config.rice").toggle_profile()
         end,
@@ -236,25 +263,35 @@ return {
     sections.lualine_y = {
       {
         "lsp_status",
-        icon = " ",
+        icon = "",
         show_name = true,
-        symbols = { separator = ", ", done = "" },
-        cond = is_wide(110),
-        color = { fg = c.cyan, bg = c.statusline_pill },
+        symbols = { separator = ", ", done = "", spinner = { "…" } },
+        cond = function()
+          local ws = workspaces.current()
+          return vim.o.columns >= 70 and ws ~= "focus" and ws ~= "docs"
+        end,
+        color = function()
+          return { fg = c.cyan, bg = c.statusline }
+        end,
         on_click = function()
           pcall(vim.cmd, "checkhealth vim.lsp")
         end,
       },
       {
         "progress",
-        color = { fg = c.fg_sec, bg = c.statusline_pill },
+        cond = function()
+          return vim.o.columns >= 92 and workspaces.current() ~= "focus"
+        end,
+        color = function()
+          return { fg = c.fg_sec, bg = c.statusline }
+        end,
       },
     }
 
     sections.lualine_z = {
       {
         "location",
-        separator = { left = "", right = "" },
+        separator = "",
         padding = { left = 1, right = 1 },
       },
     }
@@ -288,7 +325,9 @@ return {
               end
               return vim.b.snacks_explorer and "Explorer" or "Picker"
             end,
-            color = { fg = c.yellow, bg = c.statusline_pill, gui = "bold" },
+            color = function()
+              return { fg = c.yellow, bg = c.statusline, gui = "bold" }
+            end,
           },
         },
         lualine_c = {},
@@ -300,7 +339,7 @@ return {
               return vim.fn.fnamemodify(vim.fn.getcwd(), ":t")
             end,
             icon = "󰉋",
-            separator = { left = "", right = "" },
+            separator = "",
           },
         },
       },
