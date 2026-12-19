@@ -194,6 +194,21 @@ return {
     end,
   },
 
+  -- Keep the buffer-local source action off the global preview key.
+  {
+    "neovim/nvim-lspconfig",
+    opts = {
+      servers = {
+        ["*"] = {
+          keys = {
+            { "<leader>cA", false },
+            { "<leader>cO", LazyVim.lsp.action.source, desc = "Source Action", has = "codeAction" },
+          },
+        },
+      },
+    },
+  },
+
   -- Live diff preview for LSP code actions via Snacks picker.
   {
     "rachartier/tiny-code-action.nvim",

@@ -1,5 +1,13 @@
 return {
   {
+    "pwntester/octo.nvim",
+    optional = true,
+    keys = {
+      { "<leader>gS", false },
+      { "<leader>goS", "<cmd>Octo search<CR>", desc = "Search (Octo)" },
+    },
+  },
+  {
     "lewis6991/gitsigns.nvim",
     opts = {
       current_line_blame = true,
