@@ -1,6 +1,6 @@
 # Third-party notices
 
-The LazyVim starter configuration and dashboard artwork originate from [LazyVim](https://github.com/LazyVim/LazyVim) and [LazyVim starter](https://github.com/LazyVim/starter). They are distributed under Apache-2.0. See [LICENSE](LICENSE). The dashboard layout and plugin configuration were adapted for this repository.
+The LazyVim starter configuration and optional classic dashboard artwork originate from [LazyVim](https://github.com/LazyVim/LazyVim) and [LazyVim starter](https://github.com/LazyVim/starter). They are distributed under Apache-2.0. See [LICENSE](LICENSE). The dashboard layout and plugin configuration were adapted for this repository. The default Orbit artwork is part of Event Horizon.
 
 The Omarchy-specific configuration, including the clipboard provider, comes from the [Omarchy Neovim package](https://github.com/omacom/omarchy-pkgs/tree/master/pkgbuilds/omarchy-nvim). The following [MIT license notice](https://github.com/omacom/omarchy-pkgs/blob/master/LICENSE) applies to the Omarchy-derived portions.
 

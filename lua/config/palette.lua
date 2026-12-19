@@ -1,29 +1,30 @@
--- Centralized Ultra Black Monokai Pro design system.
+-- Centralized Refined Dark Monokai Pro design system.
 -- Single source of truth for surfaces, typography hierarchy, accents, modes, and icons.
 local M = {}
 
 M.colors = {
   -- Surfaces (subtle elevation ladder, zero grey-purple haze)
-  bg = "#09090b",
-  bg_nc = "#060608",
-  panel = "#0d0d0f",
-  statusline = "#09090b",
-  statusline_pill = "#16161a",
-  input = "#101012",
-  float = "#141416",
-  cursorline = "#151518",
-  selection = "#242428",
-  selection_bright = "#2e2e34",
-  border = "#27272b",
-  border_focus = "#3f3f46",
-  indent = "#1c1c21",
+  bg = "#111216",
+  bg_nc = "#17191e",
+  panel = "#101115",
+  statusline = "#181b22",
+  statusline_pill = "#20242c",
+  input = "#171920",
+  float = "#1d2028",
+  cursorline = "#1b1e25",
+  selection = "#303947",
+  selection_bright = "#414b5e",
+  border = "#404651",
+  border_focus = "#656f80",
+  indent = "#282d36",
 
-  -- Foregrounds (WCAG AA/AAA on #09090b and #0d0d0f)
-  fg = "#fcfcfa",
-  fg_sec = "#c9c9cf",
-  fg_muted = "#77777f",
-  fg_subtle = "#4a4a52",
+  -- Foregrounds (WCAG AA/AAA on #111216 and #101115)
+  fg = "#f4f2eb",
+  fg_sec = "#c1c6d2",
+  fg_muted = "#9ca2ac",
+  fg_subtle = "#7d8290",
 
+  accent = "#ebbd90",
   -- Authentic Monokai Pro accents
   pink = "#ff6188",
   red = "#ff6188",
@@ -33,11 +34,11 @@ M.colors = {
   purple = "#ab9df2",
   orange = "#fc9867",
 
-  -- Blended semantic tints (computed cleanly onto #09090b)
-  diff_add = "#112217",
-  diff_change = "#121e26",
-  diff_delete = "#261118",
-  diff_text = "#1c303d",
+  -- Blended semantic tints (computed cleanly onto #111216)
+  diff_add = "#14291f",
+  diff_change = "#15232f",
+  diff_delete = "#311921",
+  diff_text = "#244358",
 
   diag_error_bg = "#1f0e14",
   diag_warn_bg = "#1f1a0d",
@@ -45,7 +46,7 @@ M.colors = {
   diag_hint_bg = "#181424",
 
   -- Subtle mode cursorline tints
-  mode_normal_bg = "#151518",
+  mode_normal_bg = "#1b1e25",
   mode_insert_bg = "#10191c",
   mode_visual_bg = "#171420",
   mode_replace_bg = "#1e1116",
@@ -78,11 +79,12 @@ M.icons = {
 }
 
 function M.is_monokai()
-  return vim.env.NVIM_THEME ~= "omarchy" and (vim.g.colors_name == nil or vim.g.colors_name == "monokai-pro")
+  return vim.g.colors_name == "monokai-pro" or vim.g.colors_name == nil
 end
 
---- Apply centralized Ultra Black highlights across core UI and plugins.
+--- Apply centralized Refined Dark highlights across core UI and plugins.
 function M.apply_highlights()
+  require("config.surfaces").apply(M)
   if not M.is_monokai() then
     return
   end
@@ -92,8 +94,10 @@ function M.apply_highlights()
   local groups = {
     -- Core surfaces
     Normal = { fg = c.fg, bg = c.bg },
+    Comment = { fg = c.fg_muted, italic = true },
+    LspInlayHint = { fg = "#909aaa" },
     NormalNC = { fg = c.fg_sec, bg = c.bg_nc },
-    EndOfBuffer = { fg = c.bg, bg = c.bg },
+    EndOfBuffer = { fg = c.bg },
     SignColumn = { fg = c.fg_subtle, bg = c.bg },
     FoldColumn = { fg = c.fg_subtle, bg = c.bg },
     LineNr = { fg = c.fg_subtle, bg = c.bg },
@@ -125,11 +129,11 @@ function M.apply_highlights()
     TabLineSel = { fg = c.fg, bg = c.statusline_pill, bold = true },
 
     -- Search & Folding
-    Search = { fg = c.bg, bg = c.yellow, bold = true },
+    Search = { fg = "#f2daaa", bg = "#463923" },
     IncSearch = { fg = c.bg, bg = c.orange, bold = true },
     CurSearch = { fg = c.bg, bg = c.orange, bold = true },
     Folded = { fg = c.fg_muted, bg = c.panel },
-    MatchParen = { fg = c.yellow, bg = c.selection, bold = true },
+    MatchParen = { fg = c.fg, bg = c.selection_bright, bold = true, underline = true, sp = c.accent },
 
     -- Diagnostics
     DiagnosticError = { fg = c.pink },
@@ -140,23 +144,6 @@ function M.apply_highlights()
     DiagnosticVirtualTextWarn = { fg = c.yellow, bg = c.diag_warn_bg },
     DiagnosticVirtualTextInfo = { fg = c.cyan, bg = c.diag_info_bg },
     DiagnosticVirtualTextHint = { fg = c.purple, bg = c.diag_hint_bg },
-
-    -- Snacks Dashboard (Chiseled Steel 3D heavy-metal Monokai green wordmark)
-    SnacksDashboardNormal = { fg = c.fg, bg = c.bg },
-    SnacksDashboardHeader = { fg = c.green, bg = c.bg, bold = true },
-    SnacksMetalEdge = { fg = "#d8f5ba", bg = c.bg, bold = true },
-    SnacksMetalFace = { fg = c.green, bg = c.bg, bold = true },
-    SnacksMetalBevel = { fg = "#789950", bg = c.bg, bold = true },
-    SnacksMetalSide = { fg = "#4a6336", bg = c.bg },
-    SnacksDashboardRule = { fg = c.border, bg = c.bg },
-    SnacksDashboardTitle = { fg = "#789950", bg = c.bg, bold = true },
-    SnacksDashboardDesc = { fg = c.fg_sec, bg = c.bg },
-    SnacksDashboardIcon = { fg = "#789950", bg = c.bg },
-    SnacksDashboardKey = { fg = c.green, bg = c.bg, bold = true },
-    SnacksDashboardFile = { fg = c.fg_sec, bg = c.bg },
-    SnacksDashboardDir = { fg = c.fg_muted, bg = c.bg },
-    SnacksDashboardFooter = { fg = c.fg_muted, bg = c.bg },
-    SnacksDashboardSpecial = { fg = c.green, bg = c.bg, bold = true },
 
     -- Snacks Explorer & Picker (deep near-black)
     SnacksNormal = { fg = c.fg, bg = c.panel },
@@ -185,9 +172,9 @@ function M.apply_highlights()
     SnacksPickerDir = { fg = c.fg_muted },
     SnacksPickerTree = { fg = c.border },
     SnacksPickerPathHidden = { fg = c.fg_muted },
-    SnacksPickerPathIgnored = { fg = "#62626c" },
-    SnacksPickerMatch = { fg = c.yellow, bold = true },
-    SnacksPickerSelected = { fg = c.pink, bold = true },
+    SnacksPickerPathIgnored = { fg = c.fg_subtle },
+    SnacksPickerMatch = { fg = c.accent, bold = true },
+    SnacksPickerSelected = { fg = c.accent, bold = true },
     SnacksPickerGitStatusAdded = { fg = c.green },
     SnacksPickerGitStatusModified = { fg = c.yellow },
     SnacksPickerGitStatusDeleted = { fg = c.pink },
@@ -196,8 +183,8 @@ function M.apply_highlights()
 
     -- Snacks Indent & Scope Chunks
     SnacksIndent = { fg = c.indent },
-    SnacksIndentScope = { fg = c.cyan },
-    SnacksIndentChunk = { fg = c.cyan },
+    SnacksIndentScope = { fg = "#718499" },
+    SnacksIndentChunk = { fg = "#718499" },
 
     -- Blink completion UI
     BlinkCmpMenu = { fg = c.fg_sec, bg = c.float },
@@ -209,9 +196,9 @@ function M.apply_highlights()
     BlinkCmpSignatureHelp = { fg = c.fg_sec, bg = c.float },
     BlinkCmpSignatureHelpBorder = { fg = c.border_focus, bg = c.float },
     BlinkCmpLabel = { fg = c.fg },
-    BlinkCmpLabelMatch = { fg = c.yellow, bold = true },
+    BlinkCmpLabelMatch = { fg = c.accent, bold = true },
     BlinkCmpLabelDeprecated = { fg = c.fg_muted, strikethrough = true },
-    BlinkCmpSource = { fg = c.fg_muted, italic = true },
+    BlinkCmpSource = { fg = c.fg_muted },
     BlinkCmpGhostText = { fg = c.fg_subtle, italic = true },
     BlinkCmpKindFunction = { fg = c.green },
     BlinkCmpKindMethod = { fg = c.green },
@@ -243,7 +230,7 @@ function M.apply_highlights()
     DropBarMenuCurrentContext = { fg = c.yellow, bg = c.selection },
     DropBarCurrentContext = { fg = c.fg, bg = c.panel, bold = true },
     DropBarKindFile = { fg = c.fg, bg = c.panel },
-    DropBarKindFolder = { fg = c.fg_muted, bg = c.panel },
+    DropBarKindFolder = { fg = c.fg_muted, bg = c.panel, bold = false },
     DropBarKindFunction = { fg = c.green, bg = c.panel },
     DropBarKindMethod = { fg = c.green, bg = c.panel },
     DropBarKindClass = { fg = c.cyan, bg = c.panel },
@@ -252,8 +239,8 @@ function M.apply_highlights()
     DropBarKindModule = { fg = c.purple, bg = c.panel },
 
     -- Treesitter Context (sticky header)
-    TreesitterContext = { bg = c.panel },
-    TreesitterContextLineNumber = { fg = c.fg_muted, bg = c.panel },
+    TreesitterContext = { bg = c.input },
+    TreesitterContextLineNumber = { fg = c.fg_muted, bg = c.input },
     TreesitterContextBottom = { sp = c.border, underline = true },
 
     -- Rainbow Delimiters (restrained 4-color Monokai cycle)
@@ -300,16 +287,16 @@ function M.apply_highlights()
     -- Git, Diffview, DAP, Neotest
     DiffAdd = { bg = c.diff_add },
     DiffChange = { bg = c.diff_change },
-    DiffDelete = { fg = c.fg_subtle, bg = c.diff_delete },
+    DiffDelete = { fg = c.fg_muted, bg = c.diff_delete },
     DiffText = { bg = c.diff_text, bold = true },
     GitSignsAdd = { fg = c.green, bg = c.bg },
     GitSignsChange = { fg = c.cyan, bg = c.bg },
     GitSignsDelete = { fg = c.pink, bg = c.bg },
     GitSignsCurrentLineBlame = { fg = c.fg_subtle, italic = true },
     DiffviewNormal = { fg = c.fg_sec, bg = c.panel },
-    DiffviewFilePanelTitle = { fg = c.yellow, bg = c.panel, bold = true },
+    DiffviewFilePanelTitle = { fg = c.cyan, bg = c.panel, bold = true },
     DiffviewFilePanelCounter = { fg = c.cyan, bg = c.panel },
-    DapStoppedLine = { bg = c.diag_warn_bg },
+    DapStoppedLine = { bg = "#392b1a" },
     DapBreakpoint = { fg = c.pink },
     DapBreakpointCondition = { fg = c.yellow },
     DapLogPoint = { fg = c.cyan },
@@ -321,12 +308,12 @@ function M.apply_highlights()
     NeotestSkipped = { fg = c.fg_muted },
 
     -- Render Markdown (Monokai documentation surfaces)
-    RenderMarkdownH1Bg = { fg = c.pink, bg = "#1c0f15", bold = true },
-    RenderMarkdownH2Bg = { fg = c.orange, bg = "#1c140f", bold = true },
-    RenderMarkdownH3Bg = { fg = c.yellow, bg = "#1c190f", bold = true },
-    RenderMarkdownH4Bg = { fg = c.green, bg = "#121c10", bold = true },
-    RenderMarkdownH5Bg = { fg = c.cyan, bg = "#0f1a1c", bold = true },
-    RenderMarkdownH6Bg = { fg = c.purple, bg = "#16121f", bold = true },
+    RenderMarkdownH1Bg = { fg = c.accent, bg = "#30251e", bold = true },
+    RenderMarkdownH2Bg = { fg = c.fg, bg = "#222831", bold = true },
+    RenderMarkdownH3Bg = { fg = c.fg_sec, bg = c.input, bold = true },
+    RenderMarkdownH4Bg = { fg = c.fg_sec, bg = c.panel, bold = true },
+    RenderMarkdownH5Bg = { fg = c.fg_sec, bg = c.panel, bold = true },
+    RenderMarkdownH6Bg = { fg = c.fg_sec, bg = c.panel, bold = true },
     RenderMarkdownCode = { bg = c.input },
     RenderMarkdownCodeInline = { fg = c.cyan, bg = c.statusline_pill },
     RenderMarkdownDash = { fg = c.border_focus },

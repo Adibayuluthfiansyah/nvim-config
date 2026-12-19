@@ -10,6 +10,7 @@ return {
         tab_size = 16,
         max_name_length = 22,
         truncate_names = true,
+        show_buffer_icons = false,
         show_buffer_close_icons = true,
         buffer_close_icon = "󰅖",
         show_close_icon = false,
@@ -20,20 +21,21 @@ return {
         offsets = {
           {
             filetype = "snacks_layout_box",
-            text = "  EXPLORER",
+            text = "  Files",
             text_align = "left",
             highlight = "SnacksTitle",
             separator = true,
           },
         },
       })
-      if palette.is_monokai() then
-        opts.highlights = {
+      opts.highlights = function()
+        require("config.surfaces").apply(palette)
+        return {
           fill = { bg = c.panel },
           background = { fg = c.fg_muted, bg = c.panel },
           buffer_visible = { fg = c.fg_sec, bg = c.input },
           buffer_selected = { fg = c.fg, bg = c.statusline_pill, bold = true, italic = false },
-          indicator_selected = { fg = c.green, bg = c.statusline_pill },
+          indicator_selected = { fg = c.accent, bg = c.statusline_pill },
           indicator_visible = { fg = c.border_focus, bg = c.input },
           separator = { fg = c.border, bg = c.panel },
           separator_visible = { fg = c.border, bg = c.input },
@@ -95,6 +97,7 @@ return {
         win = { width = 112, backdrop = { transparent = false, blend = 10 } },
       },
       dim = {
+        animate = { duration = { step = 8, total = 90 } },
         scope = { min_size = 5, max_size = 24, siblings = true },
       },
       picker = {
@@ -116,13 +119,25 @@ return {
             git_status_open = true,
             diagnostics = true,
             diagnostics_open = true,
-            layout = {
-              layout = {
-                width = 32,
-                min_width = 26,
-                max_width = 38,
+            format = require("config.files").format,
+            layout = require("config.files").layout,
+            config = function(opts)
+              opts.auto_close = vim.o.columns < 92
+              return require("snacks.picker.source.explorer").setup(opts)
+            end,
+            icons = {
+              git = {
+                added = "+",
+                modified = "M",
+                deleted = "−",
+                staged = "✓",
+                untracked = "?",
+                ignored = "·",
+                unmerged = "!",
               },
+              diagnostics = { Error = "E", Warn = "!", Info = "i", Hint = "·" },
             },
+            formatters = { file = { git_status_hl = false } },
             win = {
               list = {
                 wo = {
@@ -144,6 +159,7 @@ return {
             end,
           },
           files = {
+            format = require("config.files").format,
             layout = { preset = "default" },
           },
           grep = {
@@ -256,13 +272,14 @@ return {
       },
       spec = {
         { "<leader>ur", group = "rice", icon = { icon = "󰣇 ", color = "yellow" } },
-        { "<leader>uW", group = "workspace", icon = { icon = "󰙅 ", color = "cyan" } },
+        { "<leader>uW", group = "workspace", icon = { icon = " ", color = "grey" } },
       },
     },
   },
   {
     "folke/noice.nvim",
     opts = {
+      lsp = { progress = { enabled = vim.o.columns < 70 } },
       presets = {
         bottom_search = false,
         command_palette = true,
