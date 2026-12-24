@@ -21,8 +21,11 @@ return {
     opts = function()
       -- CodeLLDB listens on IPv4 even when localhost resolves to IPv6 first.
       local adapter = require("dap").adapters.codelldb
-      if type(adapter) == "table" and adapter.host == "localhost" then
-        adapter.host = "127.0.0.1"
+      if type(adapter) == "table" then
+        if adapter.host == "localhost" then
+          adapter.host = "127.0.0.1"
+        end
+        adapter.options = vim.tbl_deep_extend("keep", adapter.options or {}, { max_retries = 28 })
       end
     end,
   },
@@ -33,13 +36,30 @@ return {
       handlers = {
         codelldb = function(config)
           config.adapters.host = "127.0.0.1"
+          config.adapters.options = vim.tbl_deep_extend("keep", config.adapters.options or {}, { max_retries = 28 })
+          require("mason-nvim-dap").default_setup(config)
+        end,
+        delve = function(config)
+          config.adapters.options = vim.tbl_deep_extend(
+            "keep",
+            config.adapters.options or {},
+            { initialize_timeout_sec = 20, max_retries = 28 }
+          )
           require("mason-nvim-dap").default_setup(config)
         end,
       },
     },
   },
+  {
+    "windwp/nvim-ts-autotag",
+    optional = true,
+    event = function()
+      return {}
+    end,
+    ft = { "html", "javascriptreact", "typescriptreact", "svelte", "vue", "xml", "php", "markdown" },
+  },
   -- Keep account sign-in an explicit action for fresh installs.
-  { "zbirenbaum/copilot.lua", build = false },
+  { "zbirenbaum/copilot.lua", event = "InsertEnter", cmd = "Copilot", build = false },
   {
     "mason-org/mason.nvim",
     opts = function(_, opts)

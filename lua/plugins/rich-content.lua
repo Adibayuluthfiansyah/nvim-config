@@ -6,13 +6,13 @@ return {
 
   {
     "brenoprata10/nvim-highlight-colors",
-    event = { "BufReadPost", "BufNewFile" },
+    event = "VeryLazy",
     opts = {
       render = "virtual",
       virtual_symbol = "■",
-      virtual_symbol_prefix = "",
-      virtual_symbol_suffix = " ",
-      virtual_symbol_position = "inline",
+      virtual_symbol_prefix = " ",
+      virtual_symbol_suffix = "",
+      virtual_symbol_position = "eol",
       enable_hex = true,
       enable_short_hex = true,
       enable_rgb = true,

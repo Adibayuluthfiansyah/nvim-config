@@ -174,18 +174,20 @@ end
 
 function M.setup()
   if state.profile == "lightweight" then
-    vim.schedule(function()
-      M.apply_profile("lightweight")
-    end)
+    state.mode_highlights = false
+    vim.g.rice_scrollbar = false
   end
 
   if not (Snacks and Snacks.toggle) then
     return
   end
 
+  local toggle_icon = { enabled = "●", disabled = "○" }
+
   -- Preserve <leader>ua as master motion toggle (now also controls tiny-glimmer).
   Snacks.toggle({
     name = "Editor animations",
+    icon = toggle_icon,
     get = function()
       return vim.g.snacks_animate ~= false
     end,
@@ -194,6 +196,7 @@ function M.setup()
 
   Snacks.toggle({
     name = "Rice Profile (Full / Lightweight)",
+    icon = toggle_icon,
     get = function()
       return state.profile == "full"
     end,
@@ -204,6 +207,7 @@ function M.setup()
 
   Snacks.toggle({
     name = "Edit feedback",
+    icon = toggle_icon,
     notify = false,
     get = function()
       return vim.g.rice_glimmer ~= false and state.motion ~= "reduced"
@@ -225,6 +229,7 @@ function M.setup()
 
   Snacks.toggle({
     name = "Interactive Breadcrumbs (Dropbar)",
+    icon = toggle_icon,
     get = function()
       return vim.g.rice_breadcrumbs ~= false
     end,
@@ -233,6 +238,7 @@ function M.setup()
 
   Snacks.toggle({
     name = "Scope Chunks & Indent Guides",
+    icon = toggle_icon,
     get = function()
       return vim.g.snacks_indent ~= false
     end,
@@ -246,6 +252,7 @@ function M.setup()
 
   Snacks.toggle({
     name = "Rainbow Delimiters",
+    icon = toggle_icon,
     get = function()
       return vim.g.rice_rainbow ~= false
     end,
@@ -257,6 +264,7 @@ function M.setup()
 
   Snacks.toggle({
     name = "Sticky Code Context",
+    icon = toggle_icon,
     get = function()
       local ok, tc = pcall(require, "treesitter-context")
       return ok and tc.enabled()
@@ -266,6 +274,7 @@ function M.setup()
 
   Snacks.toggle({
     name = "Intelligent Scrollbar (Satellite)",
+    icon = toggle_icon,
     get = function()
       return vim.g.rice_scrollbar ~= false
     end,
@@ -277,6 +286,7 @@ function M.setup()
 
   Snacks.toggle({
     name = "Markdown Rendering",
+    icon = toggle_icon,
     get = function()
       return vim.g.rice_markdown ~= false
     end,
@@ -291,6 +301,7 @@ function M.setup()
 
   Snacks.toggle({
     name = "Inline Color Swatches",
+    icon = toggle_icon,
     get = function()
       return vim.g.rice_colors ~= false
     end,
@@ -302,6 +313,7 @@ function M.setup()
 
   Snacks.toggle({
     name = "Compact Inline Diagnostics",
+    icon = toggle_icon,
     get = function()
       return vim.g.rice_inline_diag ~= false
     end,
@@ -313,6 +325,7 @@ function M.setup()
 
   Snacks.toggle({
     name = "Dynamic Mode Highlights",
+    icon = toggle_icon,
     get = function()
       return state.mode_highlights
     end,

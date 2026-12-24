@@ -30,7 +30,7 @@ return {
 
   {
     "Bekaboo/dropbar.nvim",
-    event = { "BufReadPost", "BufNewFile" },
+    event = "VeryLazy",
     opts = {
       icons = {
         ui = {
@@ -128,7 +128,7 @@ return {
 
   {
     "HiPhish/rainbow-delimiters.nvim",
-    event = { "BufReadPost", "BufNewFile" },
+    event = "VeryLazy",
     config = function()
       local rd = require("rainbow-delimiters")
       require("rainbow-delimiters.setup").setup({
@@ -171,7 +171,7 @@ return {
 
   {
     "lewis6991/satellite.nvim",
-    event = { "BufReadPost", "BufNewFile" },
+    event = "VeryLazy",
     opts = {
       current_only = false,
       winblend = 0,

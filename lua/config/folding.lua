@@ -82,6 +82,14 @@ function M.setup()
     if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype ~= "" or vim.bo[buf].filetype == "bigfile" then
       return
     end
+    local name = vim.api.nvim_buf_get_name(buf)
+    local stat = name ~= "" and vim.uv.fs_stat(name) or nil
+    if stat and stat.size > 512 * 1024 then
+      for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+        vim.wo[win].foldmethod = "manual"
+      end
+      return
+    end
     for _, win in ipairs(vim.fn.win_findbuf(buf)) do
       local ok, parser = pcall(vim.treesitter.get_parser, buf)
       local has_ts = ok and parser ~= nil

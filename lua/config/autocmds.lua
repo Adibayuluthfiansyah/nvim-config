@@ -36,6 +36,41 @@ vim.api.nvim_create_autocmd("ModeChanged", {
   end,
 })
 
+-- Restore matchparen only when snacks.bigfile disabled it (respect user :NoMatchParen).
+local bigfile_disabled_matchparen = false
+vim.api.nvim_create_autocmd("FileType", {
+  group = rice_group,
+  pattern = "bigfile",
+  callback = function()
+    local ok, acs = pcall(vim.api.nvim_get_autocmds, { group = "matchparen" })
+    if ok and acs and #acs > 0 then
+      bigfile_disabled_matchparen = true
+    end
+  end,
+})
+vim.api.nvim_create_autocmd("BufEnter", {
+  group = rice_group,
+  callback = function(ev)
+    if not bigfile_disabled_matchparen or vim.bo[ev.buf].filetype == "bigfile" or vim.bo[ev.buf].buftype ~= "" then
+      return
+    end
+    for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+      local b = vim.api.nvim_win_get_buf(win)
+      if vim.bo[b].filetype == "bigfile" then
+        return
+      end
+    end
+    local name = vim.api.nvim_buf_get_name(ev.buf)
+    local stat = name ~= "" and vim.uv.fs_stat(name) or nil
+    if not stat or stat.size <= 512 * 1024 then
+      bigfile_disabled_matchparen = false
+      if vim.fn.exists(":DoMatchParen") == 2 then
+        pcall(vim.cmd, "silent! DoMatchParen")
+      end
+    end
+  end,
+})
+
 -- Guard large files (>512KB) against expensive optional decorations.
 vim.api.nvim_create_autocmd("BufReadPre", {
   group = rice_group,

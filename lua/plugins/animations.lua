@@ -118,10 +118,16 @@ return {
           duration = { step = 8, total = 72 },
         },
         filter = function(buf)
+          local ft = vim.bo[buf].filetype
           return vim.g.snacks_indent ~= false
             and vim.b[buf].snacks_indent ~= false
             and vim.bo[buf].buftype == ""
-            and vim.bo[buf].filetype ~= "bigfile"
+            and ft ~= ""
+            and ft ~= "bigfile"
+            and ft ~= "text"
+            and ft ~= "markdown"
+            and ft ~= "help"
+            and ft ~= "snacks_picker_preview"
         end,
       },
     },
