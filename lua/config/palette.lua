@@ -5,12 +5,12 @@ local M = {}
 M.colors = {
   -- Surfaces (subtle elevation ladder, zero grey-purple haze)
   bg = "#111216",
-  bg_nc = "#17191e",
-  panel = "#101115",
-  statusline = "#181b22",
+  bg_nc = "#16181e",
+  panel = "#0d0f13",
+  statusline = "#161920",
   statusline_pill = "#20242c",
-  input = "#171920",
-  float = "#1d2028",
+  input = "#151820",
+  float = "#1b1f28",
   cursorline = "#1b1e25",
   selection = "#303947",
   selection_bright = "#414b5e",

@@ -103,6 +103,19 @@ return {
       {
         "branch",
         icon = palette.icons.git.branch,
+        fmt = function(str)
+          if not str or str == "" then
+            return ""
+          end
+          local max_w = vim.o.columns >= 120 and 24 or (vim.o.columns >= 95 and 16 or 11)
+          if vim.fn.strdisplaywidth(str) <= max_w then
+            return str
+          end
+          return vim.fn.strcharpart(str, 0, max_w - 1) .. "…"
+        end,
+        cond = function()
+          return vim.o.columns >= 72 and workspaces.current() ~= "focus"
+        end,
         color = function()
           return { fg = c.fg_sec, bg = c.statusline }
         end,
@@ -122,7 +135,9 @@ return {
           modified = "GitSignsChange",
           removed = "GitSignsDelete",
         },
-        cond = is_wide(90),
+        cond = function()
+          return vim.o.columns >= 105 and workspaces.current() ~= "focus"
+        end,
         on_click = function()
           if Snacks and Snacks.picker then
             Snacks.picker.git_diff()
@@ -159,9 +174,25 @@ return {
         end,
       },
       {
+        "filename",
+        path = 0,
+        symbols = { modified = " ●", readonly = " 󰌾", unnamed = "[No Name]" },
+        cond = function()
+          return vim.bo.buftype == ""
+            and vim.bo.filetype ~= "snacks_dashboard"
+            and (vim.o.columns < 100 or workspaces.current() == "focus")
+        end,
+        color = function()
+          return { fg = c.fg, bg = c.statusline }
+        end,
+      },
+      {
         LazyVim.lualine.pretty_path({ modified_sign = " ●", length = 3 }),
         cond = function()
-          return vim.bo.buftype == "" and vim.bo.filetype ~= "snacks_dashboard"
+          return vim.bo.buftype == ""
+            and vim.bo.filetype ~= "snacks_dashboard"
+            and vim.o.columns >= 100
+            and workspaces.current() ~= "focus"
         end,
         color = function()
           return { fg = c.fg_sec, bg = c.statusline }
@@ -217,7 +248,7 @@ return {
           return #clients > 0 and "" or ""
         end,
         cond = function()
-          return vim.o.columns >= 105 and workspaces.current() ~= "focus"
+          return vim.o.columns >= 115 and workspaces.current() ~= "focus"
         end,
         color = function()
           return { fg = c.cyan, bg = c.statusline }
@@ -231,7 +262,13 @@ return {
           local label = labels[workspaces.current()]
           return label and label[1] or ""
         end,
-        cond = is_wide(78),
+        cond = function()
+          local ws = workspaces.current()
+          if ws == "debug" or ws == "git" then
+            return vim.o.columns >= 75
+          end
+          return vim.o.columns >= 95 and ws ~= "focus"
+        end,
         color = function()
           local label = labels[workspaces.current()]
           return { fg = label and c[label[2]] or c.fg_sec, bg = c.statusline }
@@ -246,10 +283,10 @@ return {
           if not ok then
             return ""
           end
-          return rice.profile() == "lightweight" and "Lightweight" or "V4"
+          return rice.profile() == "lightweight" and "Lite" or "V5"
         end,
         cond = function()
-          return vim.o.columns >= 115 and workspaces.current() == "default"
+          return vim.o.columns >= 130 and workspaces.current() == "default"
         end,
         color = function()
           return { fg = c.fg_muted, bg = c.statusline }
@@ -266,9 +303,15 @@ return {
         icon = "",
         show_name = true,
         symbols = { separator = ", ", done = "", spinner = { "…" } },
+        fmt = function(str)
+          if vim.fn.strdisplaywidth(str) > 20 then
+            return vim.fn.strcharpart(str, 0, 19) .. "…"
+          end
+          return str
+        end,
         cond = function()
           local ws = workspaces.current()
-          return vim.o.columns >= 70 and ws ~= "focus" and ws ~= "docs"
+          return vim.o.columns >= 100 and ws ~= "focus" and ws ~= "docs"
         end,
         color = function()
           return { fg = c.cyan, bg = c.statusline }
@@ -280,7 +323,7 @@ return {
       {
         "progress",
         cond = function()
-          return vim.o.columns >= 92 and workspaces.current() ~= "focus"
+          return vim.o.columns >= 105 and workspaces.current() ~= "focus"
         end,
         color = function()
           return { fg = c.fg_sec, bg = c.statusline }

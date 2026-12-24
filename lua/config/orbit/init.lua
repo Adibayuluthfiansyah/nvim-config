@@ -234,6 +234,15 @@ function M.render(d)
   elseif not compact and h >= (width == 86 and 31 or width == 56 and 27 or 25) then
     light(d)
     rows = vim.deepcopy(require("config.orbit.plate" .. width))
+    for _, r in ipairs(rows) do
+      if r.text then
+        for _, chunk in ipairs(r.text) do
+          if type(chunk[1]) == "string" then
+            chunk[1] = chunk[1]:gsub("%-", "−")
+          end
+        end
+      end
+    end
   end
   local mark = "N  E  O  V  I  M"
   local ray = width == 86 and 11 or 6
@@ -246,7 +255,7 @@ function M.render(d)
     })
     gap()
   end
-  local pad = width == 86 and 5 or width == 56 and 1 or 0
+  local pad = width == 86 and 5 or 0
   local inner = width - 2 * pad
   local col = math.floor((inner + 2) / 3)
   local actions, labels, glyph = {}, {}, {}
@@ -275,9 +284,11 @@ function M.render(d)
           t[#t + 1] = span(names[j], "Title")
           pos = x + #names[j]
         else
-          local sym = width >= 56 and glyph[k] and " " .. glyph[k] .. "  " or " "
+          local sym = width >= 86 and glyph[k] and " " .. glyph[k] .. "  "
+            or (width >= 56 and glyph[k] and " " .. glyph[k] .. " " or " ")
+          local gutter = #keys == 1 and 2 or (width >= 86 and 4 or 2)
           local text = sym
-            .. fit(labels[k], math.max(2, (#keys == 1 and inner or col) - vim.fn.strdisplaywidth(sym) - 2))
+            .. fit(labels[k], math.max(2, (#keys == 1 and inner or col) - vim.fn.strdisplaywidth(sym) - gutter))
           t[#t + 1] = span(k, "Key")
           t[#t + 1] = span(sym, "Icon")
           t[#t + 1] = span(text:sub(#sym + 1), "Text")

@@ -75,6 +75,7 @@ return {
       },
     },
     opts = {
+      bigfile = { enabled = true, size = 512 * 1024 },
       words = { enabled = true },
       image = {
         enabled = true,
@@ -103,7 +104,12 @@ return {
       picker = {
         layout = {
           preset = function()
-            return vim.o.columns >= 110 and "default" or "vertical"
+            if vim.o.columns >= 115 then
+              return "default"
+            elseif vim.o.columns >= 85 then
+              return "vertical"
+            end
+            return "select"
           end,
         },
         win = {
@@ -160,11 +166,8 @@ return {
           },
           files = {
             format = require("config.files").format,
-            layout = { preset = "default" },
           },
-          grep = {
-            layout = { preset = "default" },
-          },
+          grep = {},
           buffers = {
             layout = { preset = "select" },
           },
@@ -178,11 +181,13 @@ return {
             layout = { preset = "ivy" },
           },
           lsp_symbols = {
-            layout = { preset = "right" },
+            layout = {
+              preset = function()
+                return vim.o.columns >= 110 and "right" or "vertical"
+              end,
+            },
           },
-          git_log = {
-            layout = { preset = "default" },
-          },
+          git_log = {},
           help = {
             layout = { preset = "ivy" },
           },
