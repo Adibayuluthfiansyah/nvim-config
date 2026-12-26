@@ -53,12 +53,12 @@ local ok_run, err_run = xpcall(function()
   fd:close()
 
   -- 1. Lazy loading & netrw
-  check("copilot_deferred_until_insert", package.loaded["copilot"] == nil, "loaded=" .. tostring(package.loaded["copilot"] ~= nil))
   check("netrw_disabled", vim.fn.exists(":Explore") == 0, "exists=" .. tostring(vim.fn.exists(":Explore")))
 
   -- 2. Bigfile boundaries (511 / 512 / 513 KiB + single long line) & MatchParen recovery
   vim.cmd("edit " .. vim.fn.fnameescape(small_lua))
   vim.wait(80)
+  check("copilot_unloaded_after_lua_open", package.loaded.copilot == nil, "expected deferred loading")
   pcall(vim.cmd, "silent! DoMatchParen")
   local mp_initial = #(vim.api.nvim_get_autocmds({ group = "matchparen" })) > 0
 
@@ -118,6 +118,8 @@ local ok_run, err_run = xpcall(function()
   ws.focus(); ws.docs(); ws.debug(); ws.reset()
   vim.wait(80)
   vim.api.nvim_exec_autocmds("SafeState", { modeline = false })
+
+  check("blink_warmup_complete", vim.wait(2000, function() return package.loaded["blink.cmp.completion"] ~= nil end), "completion initialized")
 
   local function dapui_ac_count()
     local ok, acs = pcall(vim.api.nvim_get_autocmds, { group = "DAPUIControls" })

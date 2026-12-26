@@ -262,6 +262,9 @@ function M.render(d)
   for _, item in ipairs(d.opts.preset.keys) do
     if item.section == "session" then
       item = Snacks.dashboard.sections.session(item)
+      if item then
+        item.action = function() require("config.sessions").load() end
+      end
     end
     if item then
       actions[item.key] = item.action

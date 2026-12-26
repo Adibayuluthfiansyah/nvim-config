@@ -1,8 +1,10 @@
 -- Native Neovim 0.12 Treesitter/LSP folding with compact fold summaries and floating preview.
 local M = {}
 local preview_state = { win = nil, buf = nil }
+local preview_group = vim.api.nvim_create_augroup("horizon_fold_preview", { clear = true })
 
 local function close_preview()
+  vim.api.nvim_clear_autocmds({ group = preview_group })
   if preview_state.win and vim.api.nvim_win_is_valid(preview_state.win) then
     pcall(vim.api.nvim_win_close, preview_state.win, true)
   end
@@ -48,7 +50,7 @@ function M.preview_fold()
   for _, l in ipairs(lines) do
     width = math.max(width, math.min(vim.fn.strdisplaywidth(l) + 2, math.floor(vim.o.columns * 0.75)))
   end
-  local height = math.min(#lines, 24)
+  local height = math.min(#lines, 24, math.max(1, math.floor(vim.o.lines * 0.6)))
   local win = vim.api.nvim_open_win(buf, false, {
     relative = "cursor",
     row = 1,
@@ -65,7 +67,7 @@ function M.preview_fold()
   preview_state.buf = buf
 
   vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "BufLeave", "InsertEnter" }, {
-    once = true,
+    group = preview_group,
     callback = close_preview,
   })
 end
@@ -82,9 +84,7 @@ function M.setup()
     if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype ~= "" or vim.bo[buf].filetype == "bigfile" then
       return
     end
-    local name = vim.api.nvim_buf_get_name(buf)
-    local stat = name ~= "" and vim.uv.fs_stat(name) or nil
-    if stat and stat.size > 512 * 1024 then
+    if require("config.performance").huge(buf) then
       for _, win in ipairs(vim.fn.win_findbuf(buf)) do
         vim.wo[win].foldmethod = "manual"
       end

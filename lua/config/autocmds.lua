@@ -17,6 +17,20 @@ vim.api.nvim_create_autocmd("ColorScheme", {
   end,
 })
 
+vim.api.nvim_create_autocmd("SafeState", {
+  group = rice_group,
+  callback = function(ev)
+    if package.loaded["blink.cmp"] then
+      return true
+    end
+    local bo = vim.bo[ev.buf]
+    if bo.buflisted and bo.modifiable and bo.buftype == "" and not require("config.performance").huge(ev.buf) then
+      require("blink.cmp")
+      return true
+    end
+  end,
+})
+
 -- Native zero-plugin dynamic mode highlights (does not interfere with Smear Cursor).
 vim.api.nvim_create_autocmd("ModeChanged", {
   group = rice_group,
@@ -60,29 +74,11 @@ vim.api.nvim_create_autocmd("BufEnter", {
         return
       end
     end
-    local name = vim.api.nvim_buf_get_name(ev.buf)
-    local stat = name ~= "" and vim.uv.fs_stat(name) or nil
-    if not stat or stat.size <= 512 * 1024 then
+    if not require("config.performance").huge(ev.buf) then
       bigfile_disabled_matchparen = false
       if vim.fn.exists(":DoMatchParen") == 2 then
         pcall(vim.cmd, "silent! DoMatchParen")
       end
-    end
-  end,
-})
-
--- Guard large files (>512KB) against expensive optional decorations.
-vim.api.nvim_create_autocmd("BufReadPre", {
-  group = rice_group,
-  callback = function(ev)
-    local name = vim.api.nvim_buf_get_name(ev.buf)
-    if name == "" then
-      return
-    end
-    local stat = vim.uv.fs_stat(name)
-    if stat and stat.size > 512 * 1024 then
-      vim.b[ev.buf].snacks_indent = false
-      vim.b[ev.buf].snacks_scroll = false
     end
   end,
 })

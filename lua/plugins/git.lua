@@ -9,24 +9,27 @@ return {
   },
   {
     "lewis6991/gitsigns.nvim",
-    opts = {
-      current_line_blame = true,
-      signs = {
+    opts = function(_, opts)
+      opts.current_line_blame = require("config.rice").profile() == "full"
+      opts.signs = {
         add = { text = "▎" },
         change = { text = "▎" },
         delete = { text = "" },
         topdelete = { text = "" },
         changedelete = { text = "▎" },
         untracked = { text = "▎" },
-      },
-      signs_staged = {
+      }
+      opts.signs_staged = {
         add = { text = "▎" },
         change = { text = "▎" },
         delete = { text = "" },
         topdelete = { text = "" },
         changedelete = { text = "▎" },
-      },
-      on_attach = function(buffer)
+      }
+      opts.on_attach = function(buffer)
+        if require("config.performance").huge(buffer) then
+          return false
+        end
         local gs = package.loaded.gitsigns
 
         local function map(mode, lhs, rhs, desc)
@@ -72,8 +75,8 @@ return {
         end, "Diff This ~")
 
         map({ "o", "x" }, "ih", ":<C-U>Gitsigns select_hunk<CR>", "GitSigns Select Hunk")
-      end,
-    },
+      end
+    end,
   },
   {
     "sindrets/diffview.nvim",
@@ -179,10 +182,12 @@ return {
           flatten_dirs = true,
           folder_statuses = "only_folded",
         },
-        win_config = {
-          position = "left",
-          width = 40,
-        },
+        win_config = function()
+          if vim.o.columns < 100 then
+            return { type = "split", position = "bottom", height = 7 }
+          end
+          return { type = "split", position = "left", width = math.min(40, math.floor(vim.o.columns / 3)) }
+        end,
       },
       file_history_panel = {
         log_options = {

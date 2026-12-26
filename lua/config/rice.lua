@@ -67,24 +67,22 @@ end
 
 local function set_breadcrumbs(enabled)
   vim.g.rice_breadcrumbs = enabled
+  if not package.loaded.dropbar then
+    return
+  end
+  local bar = require("dropbar.utils.bar")
   for _, win in ipairs(vim.api.nvim_list_wins()) do
-    if vim.api.nvim_win_is_valid(win) then
-      if not enabled then
-        pcall(vim.api.nvim_set_option_value, "winbar", "", { win = win })
-      elseif package.loaded["dropbar"] then
-        pcall(vim.api.nvim_win_call, win, function()
-          vim.cmd("doautocmd BufWinEnter")
-        end)
-      end
+    if enabled then
+      bar.attach(vim.api.nvim_win_get_buf(win), win)
+    elseif vim.wo[win].winbar == "%{%v:lua.dropbar()%}" then
+      vim.wo[win][0].winbar = ""
     end
   end
 end
 
 local function set_scrollbar(enabled)
   vim.g.rice_scrollbar = enabled
-  if package.loaded["satellite"] then
-    pcall(vim.cmd, enabled and "SatelliteEnable" or "SatelliteDisable")
-  end
+  require("config.performance").sync_scrollbar()
 end
 
 local function set_rainbow(enabled)
@@ -159,6 +157,9 @@ function M.apply_profile(name)
   set_rainbow(full)
   set_context(full)
   set_colors(full)
+  if package.loaded.gitsigns then
+    require("gitsigns").toggle_current_line_blame(full)
+  end
   state.mode_highlights = full
   vim.g.snacks_indent = true
   if not full then
@@ -195,7 +196,8 @@ function M.setup()
   }):map("<leader>ua")
 
   Snacks.toggle({
-    name = "Rice Profile (Full / Lightweight)",
+    name = "Full profile",
+    notify = false,
     icon = toggle_icon,
     get = function()
       return state.profile == "full"
@@ -228,7 +230,7 @@ function M.setup()
   }):map("<leader>urg")
 
   Snacks.toggle({
-    name = "Interactive Breadcrumbs (Dropbar)",
+    name = "Breadcrumbs",
     icon = toggle_icon,
     get = function()
       return vim.g.rice_breadcrumbs ~= false
@@ -237,7 +239,7 @@ function M.setup()
   }):map("<leader>urb")
 
   Snacks.toggle({
-    name = "Scope Chunks & Indent Guides",
+    name = "Indent guides",
     icon = toggle_icon,
     get = function()
       return vim.g.snacks_indent ~= false
@@ -273,14 +275,16 @@ function M.setup()
   }):map("<leader>urc")
 
   Snacks.toggle({
-    name = "Intelligent Scrollbar (Satellite)",
+    name = "Scrollbar",
     icon = toggle_icon,
     get = function()
       return vim.g.rice_scrollbar ~= false
     end,
-    set = function(enabled)
-      vim.g.rice_scrollbar = enabled
-      set_scrollbar(enabled)
+    set = set_scrollbar,
+    notify = function(enabled)
+      local view = package.loaded["satellite.view"]
+      local status = not enabled and "Off" or (view and view.enabled() and "On" or "Paused")
+      Snacks.notify.info("Scrollbar · " .. status, { id = "rice_scrollbar" })
     end,
   }):map("<leader>urv")
 
@@ -300,19 +304,16 @@ function M.setup()
   }):map("<leader>urm")
 
   Snacks.toggle({
-    name = "Inline Color Swatches",
+    name = "Color swatches",
     icon = toggle_icon,
     get = function()
       return vim.g.rice_colors ~= false
     end,
-    set = function(enabled)
-      vim.g.rice_colors = enabled
-      set_colors(enabled)
-    end,
+    set = set_colors,
   }):map("<leader>urk")
 
   Snacks.toggle({
-    name = "Compact Inline Diagnostics",
+    name = "Inline diagnostics",
     icon = toggle_icon,
     get = function()
       return vim.g.rice_inline_diag ~= false

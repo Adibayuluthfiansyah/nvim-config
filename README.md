@@ -1,10 +1,10 @@
 # MORN1NGST4R · Event Horizon
 
-A keyboard-first LazyVim configuration. V4 pairs Monokai Pro syntax with a solid Refined Dark background. Start in Orbit, open a project and follow a function from its definition to a breakpoint.
+A keyboard-first LazyVim configuration. The V5.4 candidate pairs Monokai Pro syntax with a solid Refined Dark background and supports Flexoki Light. Start in Orbit, open a project and follow a function from its definition to a breakpoint.
 
 [![Orbit dashboard with keyboard focus moving between file, workspace and tool shortcuts](assets/demo/showcase.gif)](assets/demo/showcase.gif)
 
-[Try it](#try-it) · [Navigation](#navigation) · [Workspaces](#workspaces) · [Language tools](#language-tools) · [Git](#git) · [Plugin inventory](#plugin-inventory) · [Troubleshooting](#troubleshooting)
+[Try it](#try-it) · [Navigation](#navigation) · [Tasks and sessions](#project-tasks-and-sessions) · [Workspaces](#workspaces) · [Language tools](#language-tools) · [Git](#git) · [Plugin inventory](#plugin-inventory) · [Troubleshooting](#troubleshooting)
 
 ## Try it
 
@@ -48,7 +48,7 @@ Run `nvim` once cloning succeeds. To restore the backup, close Neovim, move the 
 
 ## Configuration layout
 
-Event Horizon keeps project work in the editor and leaves builds and account selection to the shell. The same root feeds the file picker, Explorer and project terminals. The workspace keys change the view without changing the project.
+Event Horizon runs explicit project tasks from the editor. Account selection stays in the shell. The same root feeds the file picker, Explorer and project terminals. The workspace keys change the view without changing the project.
 
 | Path | Responsibility |
 | --- | --- |
@@ -81,7 +81,7 @@ The [Orbit artwork](lua/config/orbit/) uses precomputed ASCII and highlight grou
 
 `<Space>e` opens at the project root and `<Space>E` uses the current directory. The gold mark tracks the open file. Its parent folders stay warm as the selection moves. Use `h` and `l` to collapse and expand a branch, or drag the divider for longer paths. Below 92 columns the tree opens in a temporary panel.
 
-Hidden and ignored files are visible by default. Press `H` and `I` in the list to toggle them.
+Explorer shows hidden files in both profiles. Full also shows ignored files by default. Press `H` and `I` in the list to toggle them.
 
 [![Explorer navigation in a mixed-language project, with a branch collapsing and reopening in Refined Dark, followed by Flexoki Light](assets/demo/workflow.gif)](assets/demo/workflow.gif)
 
@@ -97,14 +97,14 @@ Hidden and ignored files are visible by default. Press `H` and `I` in the list t
 | `[b` / `]b` / `SPC bd` | Previous / next / close buffer | LazyVim, Bufferline |
 | `SPC fS` / `SPC ft` / `SPC fT` | Second terminal in a float / root split / current directory split | [Floating terminal](lua/config/keymaps.lua#L15-L21), LazyVim |
 | `Ctrl-h/j/k/l` / `Ctrl-\` | Move left/down/up/right across splits and tmux panes / previous pane | [Navigator](lua/plugins/tmux-navigator.lua#L11-L16) |
-| `u` / `Ctrl-r` | Count-aware undo / redo with optional line feedback | [History](lua/config/autocmds.lua#L103-L119) |
-| `SPC su` | Pick undo history with a diff preview | [Snacks](lua/plugins/ui.lua#L69-L75) |
-| `zc` / `zo` / `zK` | Close / open / preview a closed fold | Native folds, [preview](lua/config/folding.lua#L106) |
-| `SPC cB` / `[;` / `];` | Pick a breadcrumb / jump to context start / next context | [Dropbar](lua/plugins/editor-ux.lua#L78-L98) |
-| `Alt-↑/↓/←/→` | Move up/down/out/in through syntax nodes (also V) | [Treewalker](lua/plugins/editor-ux.lua#L231-L234) |
-| `Alt-Shift-↑/↓/←/→` | Swap the current node in that direction | [Treewalker](lua/plugins/editor-ux.lua#L235-L238) |
-| `SPC cA` | Preview a code action with a diff (also X) | [Tiny Code Action](lua/plugins/editor-ux.lua#L223-L229) |
-| `SPC cO` | Open source actions in buffers where the LSP supports code actions | [LSP mappings](lua/plugins/editor-ux.lua#L198-L210) |
+| `u` / `Ctrl-r` | Count-aware undo / redo with optional line feedback | [History](lua/config/autocmds.lua#L132-L150) |
+| `SPC su` | Pick undo history with a diff preview | [Snacks](lua/plugins/ui.lua#L72-L78) |
+| `zc` / `zo` / `zK` | Close / open / preview a closed fold | Native folds, [preview](lua/config/folding.lua#L114) |
+| `SPC cB` / `[;` / `];` | Pick a breadcrumb / jump to context start / next context | [Dropbar](lua/plugins/editor-ux.lua#L79-L101) |
+| `Alt-↑/↓/←/→` | Move up/down/out/in through syntax nodes (also V) | [Treewalker](lua/plugins/editor-ux.lua#L247-L250) |
+| `Alt-Shift-↑/↓/←/→` | Swap the current node in that direction | [Treewalker](lua/plugins/editor-ux.lua#L251-L254) |
+| `SPC cA` | Preview a code action with a diff (also X) | [Tiny Code Action](lua/plugins/editor-ux.lua#L215-L231) |
+| `SPC cO` | Open source actions in buffers where the LSP supports code actions | [LSP mappings](lua/plugins/editor-ux.lua#L199-L210) |
 | `SPC uR` | Clear search highlights, refresh diffs and redraw | [Redraw](lua/config/keymaps.lua#L5-L9) |
 
 In Monokai Pro the current search match stays orange as you move with `n` and `N`. Other matches use a muted background.
@@ -187,37 +187,63 @@ The list describes declarations. Buffer-local mappings, plugin load order and te
 
 </details>
 
+## Project tasks and sessions
+
+Open a file and press `SPC rp` to see the commands for that project. Check the directory and command before running a task in an unfamiliar checkout. Detection reads local files only. A selected command can execute project code, including package hooks. Save before running disk-based tasks.
+
+| Keys | Action |
+| --- | --- |
+| `SPC rp` | Choose a task with Snacks |
+| `SPC rr` / `SPC rb` / `SPC rf` | Run the project, build, or execute the current saved file |
+| `SPC rt` / `SPC rn` | Run the project test command or ask Neotest for the nearest test |
+| `SPC rF` / `SPC rl` | Format the current buffer with LazyVim or lint the project with a buffer fallback |
+| `SPC ra` / `SPC rs` / `SPC ro` | Resolve the last process task again in the same project, stop it, or inspect its output |
+| `SPC rh` | Run `:checkhealth horizon` from a source buffer |
+| `SPC tj` / `SPC tk` | Jump to the next or previous failed test |
+| `SPC qw` / `SPC qs` | Save or restore the session for this directory and Git branch |
+| `SPC qS` / `SPC ql` / `SPC qd` | Choose a session, restore the latest, or stop autosaving |
+
+[Project detection](lua/config/project.lua) checks the nearest manifest up to the Git boundary each time you request a task. This lets a nested package run under its own directory while Git uses the repository root. With no manifest, tasks use the editor root. For JavaScript, a declared package manager or nearby lockfile selects npm, pnpm, Yarn or Bun. Run prefers `dev` over `start`. Python checks `.venv` and `venv` for an interpreter and pytest, then falls back to unittest. Go, Cargo, Composer, Make and a configured CMake `build/` directory have conventional commands. A detected manifest cannot guarantee that a target exists.
+
+The [runner](lua/config/tasks.lua) owns one noninteractive job. Output is a snapshot of up to 2,000 lines, capped at 4,096 bytes per line. Reopen it to refresh. Use `:copen` for errors in `file:line:column: message` format. A successful rerun clears its own unchanged quickfix list. Use the terminal for interactive commands. Neotest, buffer formatting and buffer linting keep their own controls. Use `SPC tS` to stop Neotest.
+
+Open Neovim in the project directory to keep sessions separate. Orbit's `s` uses the same [restore checks](lua/config/sessions.lua) as `SPC qs`. Save edits first. Sessions keep file buffers, cursor positions and normal splits. Studio and Docs can reopen. Debug processes, terminals and temporary floats are excluded from saved layouts. If the session footer is missing, restore tries the previous complete copy. A sourcing error stops autosave. Inspect `:messages` and choose a known good session. Only restore trusted session files, which contain Vim commands.
+
 ## Git
 
-Use `SPC gg` for Lazygit at the Git root. Review the current changes with Diffview or choose a hunk with the Snacks picker. Gitsigns shows current-line blame and installs its maps only in attached buffers.
+Use `SPC gg` for Lazygit at the Git root. Review the current changes with Diffview or choose a hunk with the Snacks picker. Full shows current-line blame. Both profiles use Gitsigns for the branch and diff counts in the status line. Hunk mappings are available in attached buffers.
 
 | Keys | Action | Definition |
 | --- | --- | --- |
 | `SPC gS` / `SPC goS` | Browse Git stashes / search GitHub | [Snacks](https://github.com/LazyVim/LazyVim/blob/0fa4a847929fc6beae40a3063615a58115678c34/lua/lazyvim/plugins/extras/editor/snacks_picker.lua#L78), [Octo](lua/plugins/git.lua#L2-L9) |
-| `SPC gd` / `SPC gH` | Open Diffview / pick Git hunks | [Diffview](lua/plugins/git.lua#L82), [Snacks override](lua/plugins/ui.lua#L60-L68) |
-| `SPC gv` / `SPC gV` | Repository / file history. In V, `SPC gv` shows selection history. | [History](lua/plugins/git.lua#L83-L85) |
-| `SPC gc` / `SPC gC` / `SPC g2` | Compare revisions / file history over a range / diff two paths in a new tab | [Prompts](lua/plugins/git.lua#L87-L146) |
-| `[h` / `]h` / `[H` / `]H` | Previous / next / first / last hunk. Lowercase uses native changes in diff windows. | [Gitsigns](lua/plugins/git.lua#L36-L57) |
-| `SPC ghs` / `SPC ghr` | Stage / reset hunk or selection (also V) | [Hunk edits](lua/plugins/git.lua#L59-L60) |
-| `SPC ghS` / `SPC ghu` / `SPC ghR` | Stage buffer / undo last hunk stage / reset buffer | [Buffer edits](lua/plugins/git.lua#L61-L63) |
-| `SPC ghp` / `SPC ghb` / `SPC ghB` | Inline preview / full line blame / buffer blame | [Inspection](lua/plugins/git.lua#L64-L68) |
-| `SPC ghd` / `SPC ghD` / `ih` | Diff against index / previous revision / select hunk (X and O only for `ih`) | [Diff and text object](lua/plugins/git.lua#L69-L74) |
-| `q` / `[c` / `]c` / `SPC b` | In a Diffview view, close / previous file / next file / toggle file panel | [View](lua/plugins/git.lua#L201-L227) |
-| `q` / `Enter` / `-` | In the file panel, close / open diff / toggle staging | [Panel](lua/plugins/git.lua#L229-L245) |
+| `SPC gd` / `SPC gH` | Open Diffview / pick Git hunks | [Diffview](lua/plugins/git.lua#L85), [Snacks override](lua/plugins/ui.lua#L64-L71) |
+| `SPC gv` / `SPC gV` | Repository / file history. In V, `SPC gv` shows selection history. | [History](lua/plugins/git.lua#L86-L88) |
+| `SPC gc` / `SPC gC` / `SPC g2` | Compare revisions / file history over a range / diff two paths in a new tab | [Prompts](lua/plugins/git.lua#L90-L149) |
+| `[h` / `]h` / `[H` / `]H` | Previous / next / first / last hunk. Lowercase uses native changes in diff windows. | [Gitsigns](lua/plugins/git.lua#L39-L60) |
+| `SPC ghs` / `SPC ghr` | Stage / reset hunk or selection (also V) | [Hunk edits](lua/plugins/git.lua#L62-L63) |
+| `SPC ghS` / `SPC ghu` / `SPC ghR` | Stage buffer / undo last hunk stage / reset buffer | [Buffer edits](lua/plugins/git.lua#L64-L66) |
+| `SPC ghp` / `SPC ghb` / `SPC ghB` | Inline preview / full line blame / buffer blame | [Inspection](lua/plugins/git.lua#L67-L71) |
+| `SPC ghd` / `SPC ghD` / `ih` | Diff against index / previous revision / select hunk (X and O only for `ih`) | [Diff and text object](lua/plugins/git.lua#L72-L77) |
+| `q` / `[c` / `]c` / `SPC b` | In a Diffview view, close / previous file / next file / toggle file panel | [View](lua/plugins/git.lua#L206-L232) |
+| `q` / `Enter` / `-` | In the file panel, close / open diff / toggle staging | [Panel](lua/plugins/git.lua#L233-L251) |
 
 Resetting hunks or a buffer discards unstaged changes. `SPC ghu` undoes the most recent hunk staging in this buffer during the current session. The pinned Gitsigns release deprecates this operation. Toggling the hunk under the cursor with `SPC ghs` has different semantics.
 
 ## Workspaces
 
-See [workspace mappings](lua/config/workspaces.lua#L189-L195). `SPC uWp` opens the workspace picker. Which-key groups these actions under `SPC uW` and the visual controls under `SPC ur`.
+On narrow screens the statusline shortens long names in the middle and keeps the extension visible. It shows a running task, test activity or failures in the current file, the recording register and the Large or Huge label when applicable. Wider windows add path and client details. Diffview places the file list below the diff on small terminals. DAP sizes its initial panels from the terminal dimensions.
+
+Workspace updates share one notification near the bottom. Entering Insert mode clears that message. Errors keep their own history. Use `SPC n` to review notifications or `SPC snd` for Noice dismissal.
+
+See [workspace mappings](lua/config/workspaces.lua#L331-L337). `SPC uWp` opens the workspace picker. Which-key groups these actions under `SPC uW` and the visual controls under `SPC ur`.
 
 | Shortcut | Workspace | What changes |
 | --- | --- | --- |
-| `<Space>uWs` | Studio | Open the project tree and bring breadcrumbs back. |
+| `<Space>uWs` | Studio | Open Explorer at the project root and keep your breadcrumb setting. |
 | `<Space>uWf` | Focus | Center the current buffer and dim code outside the active scope. |
 | `<Space>uWd` | Debug | Open DAP panels and follow the amber execution line in Monokai Pro. |
 | `<Space>uWg` | Git | Review changes in Diffview. |
-| `<Space>uWm` | Docs | Wrap text at word boundaries and enable Markdown rendering. |
+| `<Space>uWm` | Docs | Wrap at word boundaries and render Markdown in the current buffer. Reset restores your previous settings. |
 | `<Space>uWr` | Reset | Close workspace panels and restore reading options. |
 
 ### Debugging and tests
@@ -225,6 +251,8 @@ See [workspace mappings](lua/config/workspaces.lua#L189-L195). `SPC uWp` opens t
 Build C or C++ with debug symbols. For CMake, use `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` so clangd can see project flags. Set a breakpoint with `SPC db`, use `SPC dc` to run or continue, then select the executable for a launch. `SPC du` toggles DAP UI. The Debug workspace opens panels without launching a program.
 
 Neotest maps `SPC tr` to the nearest test, `SPC tt` to the file, `SPC ts` to the summary and `SPC td` to debugging the nearest test where supported. Adapters cover Go, Python, Rust, Pest and PHPUnit. Keep project-specific tests in the terminal when there is no adapter.
+
+The [diagnostic consumer](lua/config/test_diagnostics.lua) checks each failure against the open buffer. Deleted or changed lines can lose their inline message while other failures remain visible. Neotest keeps the original result. Save and rerun to refresh it. Use `SPC tl` to repeat the last Neotest run. For a single failure, jump with `SPC tj` or `SPC tk` and use `SPC tr`. Open the traceback with `SPC to` or the output panel with `SPC tO`. Test results use signs and a single inline diagnostic so an automatic output float cannot cover Trouble.
 
 Helios is a small example project used for these recordings. Six voltage readings go into a C function. CodeLLDB stops just before the first `printf`. The watch panel shows a mean of 42 mV, with a minimum of 18 and a maximum of 76.
 
@@ -236,7 +264,7 @@ Open the full-resolution views to compare [Focus on the C loop](assets/screens/f
 
 [![Removing a printf line in C, putting it back, undoing and redoing the edit, then opening the header in a split](assets/demo/motion.gif)](assets/demo/motion.gif)
 
-[Rice controls](lua/config/rice.lua#L186-L327) apply to the current session. `SPC ua` replaces LazyVim’s animation toggle. `SPC ur` opens the Rice group in Which-key. Use `SPC uR` for redraw.
+[Rice controls](lua/config/rice.lua#L188-L341) apply to the current session. `SPC ua` replaces LazyVim’s animation toggle. `SPC ur` opens the Rice group in Which-key. Use `SPC uR` for redraw.
 
 | Keys | Action |
 | --- | --- |
@@ -253,7 +281,7 @@ Click a GIF to open it at 1920 × 1080. The clips pause on selected frames so yo
 | Full | Short split transitions, smooth scroll and editing feedback. Kitty owns the cursor trail when detected. |
 | Subtle | Keep smooth scrolling and edit feedback. Splits, indent guides and the cursor move immediately. |
 | Reduced | Disable editor motion and keep brief static range cues. Terminal cursor effects remain independent. |
-| Lightweight | Start with reduced motion and fewer overlays while keeping language tools available. |
+| Lightweight | Reduce motion, pause automatic blame and hide ignored files in new Explorer views. Language tools stay available. |
 
 ```sh
 NVIM_REDUCED_MOTION=1 nvim
@@ -281,7 +309,7 @@ LazyVim uses `vim.lsp.config` and `vim.lsp.enable` with nvim-lspconfig and mason
 | JSON, JSONC, YAML | `jsonls` and `yamlls` with SchemaStore | `oxfmt` for JSON and JSONC |
 | TOML, Prisma | `taplo` and `prismals` | Server formatting where supported |
 | Markdown, MDX | Marksman for Markdown, rendered documents, browser preview | Conditional Markdown chain below |
-| Bash, sh | `bashls` only when `bash-language-server` is executable | `shfmt`. [Shell rules](lua/plugins/shell.lua) use ShellCheck directly for `sh` only if the server is absent and `shellcheck` exists. |
+| Bash, sh | `bashls` only when `bash-language-server` is executable | `shfmt`. Without the server, [shell rules](lua/plugins/shell.lua) use ShellCheck for `sh`, then fall back to syntax checks with `bash -n` if only Bash is available. |
 | Fish | Fish itself | `fish_indent` and Fish linting |
 | Dockerfile, Compose | `dockerls` and `docker_compose_language_service` | `hadolint` for Dockerfiles |
 | SQL, MySQL, PL/SQL | Dadbod, `SPC D` for DBUI | SQLFluff lint and format. The formatter specifies ANSI dialect. |
@@ -290,8 +318,8 @@ LazyVim uses `vim.lsp.config` and `vim.lsp.enable` with nvim-lspconfig and mason
 ### LSP and completion
 
 - In attached buffers use `gd`, `gr`, `gI` and `gy` for definition, references, implementation and type definition. Use `K` for hover and `gK` for signatures. `SPC ca` opens code actions, `SPC cr` renames and `SPC ss` picks document symbols. `SPC sS` is the workspace symbol picker when available.
-- Inlay hints are enabled except for Vue. `SPC uh` toggles hints. [Tiny Inline Diagnostic](lua/plugins/editor-ux.lua#L102-L128) replaces ordinary virtual text on LSP attach.
-- Blink uses LSP, paths, buffer words, native snippets, friendly-snippets, Copilot, Dadbod and Lua-specific LazyDev. In Insert mode use `Ctrl-Space` for completion or docs, `Ctrl-n/p` to move, `Enter` to accept, `Ctrl-y` to select and accept, `Ctrl-e` to cancel and `Ctrl-k` for signatures. `Tab` tries snippet and AI actions before fallback. `Shift-Tab` goes back through snippet fields.
+- Inlay hints are enabled except for Vue. `SPC uh` toggles hints. [Tiny Inline Diagnostic](lua/plugins/editor-ux.lua#L105-L128) replaces ordinary virtual text on LSP attach.
+- Blink handles automatic signature help. Default sources follow the file type, attached clients and presence of a path separator. Blink uses LSP, paths, buffer words, native snippets, friendly-snippets, Copilot, Dadbod and Lua-specific LazyDev. In Insert mode use `Ctrl-Space` for completion or docs, `Ctrl-n/p` to move, `Enter` to accept, `Ctrl-y` to select and accept, `Ctrl-e` to cancel and `Ctrl-k` for signatures. `Tab` tries snippet and AI actions before fallback. `Shift-Tab` goes back through snippet fields.
 - Command-line completion uses Blink's command-line preset with automatic menus for `:`. Left and Right remain available for editing. Use `:verbose imap <Tab>` or `:verbose cmap <Tab>` to inspect the active mapping.
 
 ### What happens on save
@@ -304,7 +332,58 @@ Go intentionally runs two steps. Markdown and MDX try `prettier`, then `markdown
 
 The pinned `main` branch uses native highlighting, indentation and fold expressions. LazyVim requests 47 parsers, including TSX, Vue, SQL, GraphQL and HTTP. Parser binaries and query links live under `stdpath("data")/site`. JSONC uses the JSON grammar. Flash provides incremental selection with `Ctrl-Space` and `Backspace` to shrink it. With text-object queries, `[f` and `]f` jump between function starts, `[c` and `]c` between classes, and `[a` and `]a` between parameters. Uppercase targets the ends. Diff windows give change navigation priority.
 
-[Fold setup](lua/config/folding.lua#L73-L106) prefers Treesitter and falls back to indent folds. Folds start open. Above 512 KiB, the local guards skip Dropbar and disable Snacks indent and scrolling. Other work, including LSP processing, may still run.
+The [buffer limits](lua/config/performance.lua) control what the editor draws. The status line shows which limit you reached.
+
+| Status | What changes |
+| --- | --- |
+| Colors off | Swatches pause at 1,000 lines in most files. CSS, SCSS, Sass, Less, HTML, JSX, TSX, Astro, Svelte and Vue keep them until 5,000 lines. Swatches return when the buffer shrinks. |
+| Large | At 5,000 lines, split and indent animations pause. Satellite pauses when every regular editing window in the tab is Large or Huge. A smaller split brings it back unless you turned it off with `SPC urv` or entered Focus. |
+| Huge | Files over 512 KiB or averaging over 1,000 bytes per line also skip Blink completion, automatic Copilot attachment, animated scrolling and indent guides. Dropbar and Gitsigns skip attachment. Language servers may still run. |
+
+Text and log files skip swatches by default. To opt in below the size limit, run `:lua vim.b.rice_colors = true` with swatches enabled and scroll or edit the buffer. Hex, RGB and HSL previews remain available. The plugin skips CSS `var()` lookups. Satellite skips search markers. Native search and match highlights still work.
+
+[Fold setup](lua/config/folding.lua#L75-L115) prefers Treesitter and falls back to indent folds. Folds start open.
+
+### Run the checks
+
+Run from the config directory after installing the pinned plugins and language tools. Use Full for the headless suites. Export `NVIM_APPNAME` first if you use a separate app name. The Neotest check runs a temporary Python unittest project through neotest-python.
+
+```sh
+nvim --headless -i NONE -c 'luafile tests/regression.lua'
+nvim --headless -i NONE -c 'luafile tests/workflow.lua'
+nvim --headless -i NONE -c 'luafile tests/neotest.lua'
+nvim --headless -i NONE -c 'luafile tests/diagnostics.lua'
+nvim --headless -i NONE -c 'luafile tests/project.lua'
+nvim --headless -i NONE -c 'luafile tests/session.lua'
+nvim --headless -i NONE -c 'luafile tests/health.lua'
+nvim --headless -i NONE -c 'luafile tests/ui.lua'
+sh tests/lifecycle.sh
+NVIM_CYCLES=100 sh tests/lifecycle.sh
+nvim --headless -i NONE -c 'luafile tests/stress.lua'
+```
+
+The TUI lifecycle test requires a local Git checkout, the Full profile, Smear Cursor, util-linux `script` and `timeout`. It uses a temporary clone for the test files and runs your active configuration.
+
+The stress test warms up, measures idle time, then opens and closes 60 splits with Docs and Reset. It opens a file picker after each ten splits. Set `NVIM_STRESS_ROUNDS` to change the number of ten-split batches. The headless test fires `SafeState` to drain one-shot matchparen callbacks. The JSON output includes CPU time for Neovim itself, resident memory, Lua memory after collection, active handles and autocommand counts. Compare settled batches and recovery with the idle sample.
+
+The Linux benchmark uses util-linux `script`, `timeout`, Python 3, `rg` and `shfmt`. It opens a 110 × 28 terminal with temporary state. Each run switches between text files containing hex colors, waits for a grep result, checks formatted output on disk, types 119 characters and accepts a buffer completion.
+
+```sh
+sh tests/benchmark.sh
+NVIM_BENCH_IMMEDIATE=1 sh tests/benchmark.sh
+NVIM_BENCH_LARGE=1 sh tests/benchmark.sh
+NVIM_RICE_PROFILE=lightweight sh tests/benchmark.sh
+```
+
+Blink can load on the first idle pause in an editable buffer. The immediate case requests Insert 10 ms after moving the cursor. Check `blink_ready` in the raw log to see if Blink had loaded. The large case searches 12,000 generated files across 100 directories. The input columns time three points from the same keystroke. `input_to_buffer` measures the buffer edit, `input_to_change` measures the text change event and `input_dispatch` includes the subsequent scheduled callback. The first key is reported separately at the text change event. These measurements exclude terminal painting and remote AI responses.
+
+Each run prints its raw JSONL path. For a comparison, alternate baseline and candidate runs on the same machine. Keep at least three logs per version with matching settings, then substitute their paths below.
+
+```sh
+python3 tests/benchmark.py new1.jsonl new2.jsonl new3.jsonl --baseline old1.jsonl old2.jsonl old3.jsonl
+```
+
+The comparison exits nonzero if a median increases by more than both 25% and 0.5 ms. For metrics with at least 100 samples it also checks for a p95 increase above both 35% and 1 ms. These are local regression thresholds. With few samples, p95 and p99 often equal the maximum. Inspect the raw timings and repeat noisy runs before attributing a change to a patch.
 
 ## Terminal and desktop
 
@@ -322,7 +401,7 @@ The [remote clipboard](lua/config/remote_clipboard.lua) can send copies to Wayla
 
 ### AI assistance
 
-Copilot loads on `BufReadPost` or `:Copilot` and offers candidates through Blink. The local spec disables the sign-in build step. The server may still download on first use. Use `:Copilot auth` only when you intend to sign in. Octo uses separate GitHub CLI authentication via `gh auth login`.
+Copilot starts 100 ms after the first `InsertEnter` in a regular, listed buffer or on `:Copilot` and offers candidates through Blink. The local spec disables the sign-in build step. The server may still download on first use. Use `:Copilot auth` only when you intend to sign in. Octo uses separate GitHub CLI authentication via `gh auth login`.
 
 Codex, Antigravity and OpenCode are external shell tools. This configuration has no dedicated launcher, account switcher, MCP configuration or skill routing for them. Use the intended shell wrapper in a terminal. A generic command inherits that shell's routing.
 
@@ -339,16 +418,16 @@ Each row shows one load path and direct dependencies declared in the merged spec
 | --- | --- | --- | --- | --- |
 | [bamboo.nvim](https://github.com/ribru17/bamboo.nvim) | `1309bc88` | Theme | on demand | – |
 | [blink-copilot](https://github.com/fang2hou/blink-copilot) | `7ad8209b` | Copilot source | on demand | – |
-| [blink.cmp](https://github.com/saghen/blink.cmp) | `78336bc8` | Completion | InsertEnter | friendly-snippets, blink-copilot, vim-dadbod-completion |
+| [blink.cmp](https://github.com/saghen/blink.cmp) | `78336bc8` | Completion | SafeState in an editable buffer, InsertEnter or CmdlineEnter | friendly-snippets, blink-copilot, vim-dadbod-completion |
 | [bufferline.nvim](https://github.com/akinsho/bufferline.nvim) | `655133c3` | Buffer tabs | VeryLazy | – |
 | [catppuccin](https://github.com/catppuccin/nvim) | `edefef77` | Theme | on demand | – |
 | [clangd_extensions.nvim](https://github.com/p00f/clangd_extensions.nvim) | `78c2ecd6` | C and C++ extensions | ft c | – |
 | [conform.nvim](https://github.com/stevearc/conform.nvim) | `016802de` | Formatting | :ConformInfo | mason.nvim |
-| [copilot.lua](https://github.com/zbirenbaum/copilot.lua) | `ba6c1c7e` | AI suggestions | BufReadPost | – |
+| [copilot.lua](https://github.com/zbirenbaum/copilot.lua) | `ba6c1c7e` | AI suggestions | InsertEnter | – |
 | [crates.nvim](https://github.com/Saecki/crates.nvim) | `7039bc1d` | Cargo dependencies | BufRead | – |
 | [dial.nvim](https://github.com/monaqa/dial.nvim) | `f2634758` | Increment and decrement | key | – |
 | [diffview.nvim](https://github.com/sindrets/diffview.nvim) | `4516612f` | Diffs and history | :DiffviewOpen | – |
-| [dropbar.nvim](https://github.com/Bekaboo/dropbar.nvim) | `3b82a6fe` | Breadcrumbs | BufReadPost | – |
+| [dropbar.nvim](https://github.com/Bekaboo/dropbar.nvim) | `3b82a6fe` | Breadcrumbs | VeryLazy | – |
 | [ethereal.nvim](https://github.com/bjarneo/ethereal.nvim) | `a0ec7333` | Theme | on demand | – |
 | [everforest](https://github.com/sainnhe/everforest) | `85a86eb6` | Theme | on demand | – |
 | [flash.nvim](https://github.com/folke/flash.nvim) | `5f0f270f` | Jump labels | VeryLazy | – |
@@ -391,7 +470,7 @@ Each row shows one load path and direct dependencies declared in the merged spec
 | [nvim-dap-python](https://github.com/mfussenegger/nvim-dap-python) | `1808458e` | Python debugging | key | – |
 | [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui) | `cc9dd33a` | Debug panels | key | nvim-nio |
 | [nvim-dap-virtual-text](https://github.com/theHamsta/nvim-dap-virtual-text) | `fbdb48c2` | Inline debug values | on demand | – |
-| [nvim-highlight-colors](https://github.com/brenoprata10/nvim-highlight-colors) | `e4c7af02` | Color swatches | BufReadPost | – |
+| [nvim-highlight-colors](https://github.com/brenoprata10/nvim-highlight-colors) | `e4c7af02` | Color swatches | VeryLazy | – |
 | [nvim-lint](https://github.com/mfussenegger/nvim-lint) | `6bf29b9d` | Linters | LazyFile | mason.nvim |
 | [nvim-lspconfig](https://github.com/neovim/nvim-lspconfig) | `4648fd8b` | Server definitions | BufReadPre | mason.nvim, mason-lspconfig.nvim |
 | [nvim-nio](https://github.com/nvim-neotest/nvim-nio) | `edcc181a` | Async library | on demand | – |
@@ -403,11 +482,11 @@ Each row shows one load path and direct dependencies declared in the merged spec
 | [onedarkpro.nvim](https://github.com/olimorris/onedarkpro.nvim) | `24c806cb` | Theme | on demand | – |
 | [persistence.nvim](https://github.com/folke/persistence.nvim) | `b20b2a78` | Sessions | BufReadPre | – |
 | [plenary.nvim](https://github.com/nvim-lua/plenary.nvim) | `74b06c6c` | Lua utilities | on demand | – |
-| [rainbow-delimiters.nvim](https://github.com/HiPhish/rainbow-delimiters.nvim) | `65734f76` | Delimiter colors | BufReadPost | – |
+| [rainbow-delimiters.nvim](https://github.com/HiPhish/rainbow-delimiters.nvim) | `65734f76` | Delimiter colors | VeryLazy | – |
 | [render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim) | `a67f8261` | Markdown display | ft markdown | – |
 | [rose-pine](https://github.com/rose-pine/neovim) | `ff483051` | Theme | on demand | – |
 | [rustaceanvim](https://github.com/mrcjkb/rustaceanvim) | `e505aada` | Rust tools and tests | ft rust | – |
-| [satellite.nvim](https://github.com/lewis6991/satellite.nvim) | `fc48d8b7` | Scrollbar | BufReadPost | – |
+| [satellite.nvim](https://github.com/lewis6991/satellite.nvim) | `fc48d8b7` | Scrollbar | VeryLazy | – |
 | [SchemaStore.nvim](https://github.com/b0o/SchemaStore.nvim) | `abc95e13` | JSON and YAML schemas | on demand | – |
 | [smear-cursor.nvim](https://github.com/sphamba/smear-cursor.nvim) | `f6cb57c3` | Cursor motion | VeryLazy | – |
 | [snacks.nvim](https://github.com/folke/snacks.nvim) | `882c996c` | Orbit, Explorer, pickers, terminals | startup | – |
@@ -433,6 +512,7 @@ Each row shows one load path and direct dependencies declared in the merged spec
 ## Troubleshooting
 
 - **A shortcut does something else.** Check `:verbose nmap <Space>cA` or `:verbose nmap <Space>gS` in the affected buffer. For an intercepted key check the compositor first, then the terminal and tmux. On the reference Hyprland setup, global `Ctrl-O` switches audio output before Neovim can jump back. Use `:jumps` to inspect the list. Hyprland and tmux also share some `Ctrl-Alt-Arrow` bindings. Resolve these in the desktop configuration.
+- **A server is silent.** Run `:checkhealth horizon` in the affected file. Check the attached clients and roots, then run `:lsp restart` to restart the clients for that buffer. Use `:LspLog` for startup errors.
 - **A tool is missing.** Compare `:echo exepath('clangd')` with the shell path, then check `:Mason`. Check the project root, interpreter and local dependencies before changing global settings. A language server does not install `tsc` or pytest.
 - **The UI looks different.** Check `:echo g:colors_name`, the app name and the active extras. Verify Nerd Font selection if icons are missing. Use the Lightweight profile to narrow down rendering problems.
 - **Startup differs by directory.** Inspect trusted project settings. lazy.nvim can read a project `.lazy.lua` after a trust decision. Review the code before granting trust.

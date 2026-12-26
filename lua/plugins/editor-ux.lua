@@ -41,6 +41,12 @@ return {
       sources = {
         path = {
           max_depth = 3,
+          relative_to = function(buf, win)
+            if vim.api.nvim_win_get_width(win) < 85 then
+              return vim.fs.dirname(vim.api.nvim_buf_get_name(buf))
+            end
+            return vim.fn.getcwd(vim.fn.win_id2win(win))
+          end,
         },
       },
       bar = {
@@ -63,11 +69,7 @@ return {
           if name == "" then
             return false
           end
-          local stat = vim.uv.fs_stat(name)
-          if stat and stat.size > 512 * 1024 then
-            return false
-          end
-          return true
+          return not require("config.performance").huge(buf)
         end,
       },
       menu = {
@@ -114,7 +116,7 @@ return {
         add_messages = {
           display_count = true,
         },
-        multilines = { enabled = true, always_show = true },
+        multilines = { enabled = true, always_show = false },
         show_all_diags_on_cursorline = true,
         break_line = { enabled = true, after = 36 },
         overflow = { mode = "wrap", padding = 4 },
@@ -179,7 +181,7 @@ return {
       excluded_filetypes = excluded_fts,
       handlers = {
         cursor = { enable = true },
-        search = { enable = true },
+        search = { enable = false },
         diagnostic = { enable = true, signs = { "-", "=", "≡" } },
         gitsigns = { enable = true, signs = { add = "│", change = "│", delete = "-" } },
         marks = { enable = true, show_builtins = false },
@@ -188,9 +190,7 @@ return {
     },
     config = function(_, opts)
       require("satellite").setup(opts)
-      if vim.g.rice_scrollbar == false or vim.env.NVIM_RICE_PROFILE == "lightweight" then
-        pcall(vim.cmd, "SatelliteDisable")
-      end
+      require("config.performance").setup()
     end,
   },
 
@@ -199,6 +199,7 @@ return {
     "neovim/nvim-lspconfig",
     opts = {
       servers = {
+        lua_ls = { exit_timeout = 2000 },
         ["*"] = {
           keys = {
             { "<leader>cA", false },
