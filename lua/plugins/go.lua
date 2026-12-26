@@ -2,6 +2,7 @@ return {
   {
     "leoluz/nvim-dap-go",
     optional = true,
+    lazy = true,
     config = function(_, opts)
       require("dap-go").setup(opts)
       local dap = require("dap")

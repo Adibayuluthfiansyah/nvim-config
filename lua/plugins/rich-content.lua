@@ -1,5 +1,19 @@
 local palette = require("config.palette")
 
+local performance = require("config.performance")
+local color_ns = vim.api.nvim_create_namespace("nvim-highlight-colors")
+
+local function skip_swatches(buf)
+  local skip = performance.skip_colors(buf)
+  if skip and not vim.b[buf].rice_swatches_skipped then
+    vim.api.nvim_buf_clear_namespace(buf, color_ns, 0, -1)
+    vim.b[buf].rice_swatches_skipped = true
+  elseif not skip and vim.b[buf].rice_swatches_skipped then
+    vim.b[buf].rice_swatches_skipped = nil
+  end
+  return skip
+end
+
 return {
   -- Strictly one color-preview provider: disable mini.hipatterns and native LSP color fill.
   { "nvim-mini/mini.hipatterns", enabled = false },
@@ -17,9 +31,10 @@ return {
       enable_short_hex = true,
       enable_rgb = true,
       enable_hsl = true,
-      enable_var_usage = true,
+      enable_var_usage = false,
       enable_named_colors = true,
       enable_tailwind = true,
+      exclude_buffer = skip_swatches,
       exclude_filetypes = { "bigfile", "snacks_dashboard", "lazy", "mason", "markdown" },
       exclude_buftypes = { "nofile", "terminal", "prompt" },
     },
@@ -28,6 +43,13 @@ return {
         pcall(vim.lsp.document_color.enable, false)
       end
       local colors = require("nvim-highlight-colors")
+      local utils = require("nvim-highlight-colors.utils")
+      local render = utils.highlight_lsp_document_color
+      utils.highlight_lsp_document_color = function(response, buf, ...)
+        if colors.is_active() and vim.api.nvim_buf_is_loaded(buf) and not performance.skip_colors(buf) then
+          return render(response, buf, ...)
+        end
+      end
       colors.setup(opts)
       if vim.g.rice_colors == false then
         colors.turnOff()
@@ -95,9 +117,17 @@ return {
   {
     "rcarriga/nvim-dap-ui",
     optional = true,
-    opts = {
-      floating = { border = "rounded" },
-      icons = { expanded = "", collapsed = "", current_frame = "󰁕" },
-    },
+    opts = function(_, opts)
+      opts.layouts = {
+        {
+          elements = { "scopes", "breakpoints", "stacks", "watches" },
+          position = "left",
+          size = math.min(40, math.floor(vim.o.columns / 3)),
+        },
+        { elements = { "repl", "console" }, position = "bottom", size = math.min(10, math.floor(vim.o.lines / 3)) },
+      }
+      opts.floating = { border = "rounded", max_width = 0.85, max_height = 0.75 }
+      opts.icons = { expanded = "", collapsed = "", current_frame = "󰁕" }
+    end,
   },
 }

@@ -2,6 +2,8 @@
 /lazyvim.json
 /.cache/
 /.local/
+__pycache__/
+*.pyc
 *.local.lua
 *.log
 *.log.*
@@ -29,6 +31,7 @@
 
 # Private release and development artifacts
 /CHEATSHEET.md
+/docs/
 /.artifacts/
 /.tmp/
 /screenshots/internal/

@@ -32,6 +32,9 @@ function M.apply(palette)
     c.fg_sec, c.fg_muted, c.fg_subtle = tint(0.84), tint(0.68), tint(0.55)
     c.panel, c.bg_nc, c.statusline, c.input = tint(0.04), tint(0.025), tint(0.06), tint(0.05)
     c.float, c.selection, c.border, c.border_focus = tint(0.075), tint(0.17), tint(0.22), tint(0.36)
+    if light and vim.g.colors_name == "flexoki" then
+      c.border_focus = tint(0.52)
+    end
     c.statusline_pill = c.statusline
     for k, v in pairs({
       pink = "DiagnosticError",

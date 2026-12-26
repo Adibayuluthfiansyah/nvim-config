@@ -1,3 +1,4 @@
+local performance = require("config.performance")
 local native_motion = vim.g.neovide ~= nil
 local reduced_motion = vim.env.NVIM_REDUCED_MOTION == "1" or vim.env.NVIM_RICE_PROFILE == "lightweight"
 
@@ -26,6 +27,27 @@ return {
     "sphamba/smear-cursor.nvim",
     event = "VeryLazy",
     cond = not native_motion,
+    config = function(_, opts)
+      local smear = require("smear_cursor")
+      smear.setup(opts)
+      local paused = false
+      vim.api.nvim_create_autocmd("ModeChanged", {
+        group = vim.api.nvim_create_augroup("horizon_cursor", { clear = true }),
+        pattern = { "*:i*", "i*:*" },
+        callback = function()
+          local insert = vim.v.event.new_mode:sub(1, 1) == "i"
+          if insert and smear.enabled and not smear.smear_insert_mode and smear.cursor_color == "none" then
+            smear.cursor_color = "Cursor"
+            paused = true
+          elseif not insert and paused then
+            if smear.cursor_color == "Cursor" then
+              smear.cursor_color = "none"
+            end
+            paused = false
+          end
+        end,
+      })
+    end,
     opts = {
       enabled = not reduced_motion and not require("config.rice").native_trail(),
       hide_target_hack = true,
@@ -85,7 +107,7 @@ return {
           return vim.g.snacks_scroll ~= false
             and vim.b[buf].snacks_scroll ~= false
             and vim.bo[buf].buftype == ""
-            and vim.bo[buf].filetype ~= "bigfile"
+            and not performance.huge(buf)
         end,
       },
       indent = {
@@ -123,7 +145,7 @@ return {
             and vim.b[buf].snacks_indent ~= false
             and vim.bo[buf].buftype == ""
             and ft ~= ""
-            and ft ~= "bigfile"
+            and not performance.huge(buf)
             and ft ~= "text"
             and ft ~= "markdown"
             and ft ~= "help"

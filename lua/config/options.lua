@@ -4,6 +4,7 @@ require("config.remote_clipboard").setup()
 -- Add any additional options here
 vim.opt.relativenumber = true
 vim.g.lazyvim_explorer = "snacks"
+vim.g.trouble_lualine = false
 vim.g.omni_sql_no_default_maps = 1
 
 vim.o.winborder = "rounded"
@@ -12,6 +13,7 @@ vim.opt.winblend = 0
 vim.opt.mousemoveevent = true
 local lightweight = vim.env.NVIM_RICE_PROFILE == "lightweight"
 if lightweight then
+  vim.g.rice_scrollbar = false
   vim.g.rice_colors = false
   vim.g.rice_context = false
   vim.g.rice_rainbow = false

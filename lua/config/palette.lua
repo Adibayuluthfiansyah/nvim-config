@@ -85,6 +85,11 @@ end
 --- Apply centralized Refined Dark highlights across core UI and plugins.
 function M.apply_highlights()
   require("config.surfaces").apply(M)
+  if vim.g.colors_name == "flexoki" and vim.o.background == "light" then
+    vim.api.nvim_set_hl(0, "Comment", { fg = M.colors.fg_muted, italic = true })
+    vim.api.nvim_set_hl(0, "LineNr", { fg = M.colors.fg_muted })
+    vim.api.nvim_set_hl(0, "DiagnosticWarn", { fg = M.colors.yellow })
+  end
   if not M.is_monokai() then
     return
   end

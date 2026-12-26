@@ -54,15 +54,68 @@ local function build_theme()
   }
 end
 
-local function is_wide(min_cols)
-  return function()
-    return vim.o.columns >= (min_cols or 100)
+local function fit(text, width, tail)
+  if vim.fn.strdisplaywidth(text) <= width then
+    return text
   end
+  local suffix = tail and vim.fn.strcharpart(text, math.max(0, vim.fn.strchars(text) - 8)) or ""
+  local prefix = vim.fn.strcharpart(text, 0, width - 1 - vim.fn.strdisplaywidth(suffix))
+  while #prefix > 0 and vim.fn.strdisplaywidth(prefix .. "…" .. suffix) > width do
+    prefix = vim.fn.strcharpart(prefix, 0, vim.fn.strchars(prefix) - 1)
+  end
+  return prefix .. "…" .. suffix
+end
+
+local function activity()
+  local tasks = package.loaded["config.tasks"]
+  local task = tasks and tasks.running()
+  if task then
+    return "▶ " .. task
+  end
+  local test = package.loaded.neotest
+  if not (test and test.state) then
+    return ""
+  end
+  for _, id in ipairs(test.state.adapter_ids()) do
+    local counts = test.state.status_counts(id, { buffer = vim.api.nvim_get_current_buf() })
+    if counts and counts.running > 0 then
+      return "▶ tests"
+    end
+    if counts and counts.failed > 0 then
+      return "✗ " .. counts.failed
+    end
+  end
+  return ""
+end
+
+local function filename()
+  local path = vim.api.nvim_buf_get_name(0)
+  if path == "" then
+    path = "[No Name]"
+  end
+  local width = vim.o.columns
+  local name = vim.fs.basename(path)
+  if width >= 115 and workspaces.current() ~= "focus" then
+    local dir = vim.fs.basename(vim.fs.dirname(path))
+    if dir ~= "" and dir ~= "." then
+      name = dir .. "/" .. name
+    end
+  end
+  local limit = width < 85 and 20 or width < 115 and 27 or math.min(60, math.floor(width * 0.32))
+  local text = fit(name, limit, true) .. (vim.bo.modified and " ●" or "") .. (vim.bo.readonly and " 󰌾" or "")
+  return (text:gsub("%%", "%%%%"))
 end
 
 return {
   "nvim-lualine/lualine.nvim",
   opts = function(_, opts)
+    vim.api.nvim_create_autocmd("User", {
+      group = vim.api.nvim_create_augroup("horizon_dap_status", { clear = true }),
+      pattern = "DapProgressUpdate",
+      callback = function()
+        require("lualine").refresh({ place = { "statusline" } })
+      end,
+    })
     opts.options = opts.options or {}
     opts.options.theme = build_theme
     opts.options.globalstatus = true
@@ -101,17 +154,17 @@ return {
 
     sections.lualine_b = {
       {
-        "branch",
+        function()
+          return vim.b.gitsigns_head or ""
+        end,
         icon = palette.icons.git.branch,
         fmt = function(str)
           if not str or str == "" then
             return ""
           end
           local max_w = vim.o.columns >= 120 and 24 or (vim.o.columns >= 95 and 16 or 11)
-          if vim.fn.strdisplaywidth(str) <= max_w then
-            return str
-          end
-          return vim.fn.strcharpart(str, 0, max_w - 1) .. "…"
+          str = fit(str, max_w)
+          return (str:gsub("%%", "%%%%"))
         end,
         cond = function()
           return vim.o.columns >= 72 and workspaces.current() ~= "focus"
@@ -125,6 +178,12 @@ return {
       },
       {
         "diff",
+        source = function()
+          local status = vim.b.gitsigns_status_dict
+          if status then
+            return { added = status.added, modified = status.changed, removed = status.removed }
+          end
+        end,
         symbols = {
           added = "+",
           modified = "~",
@@ -174,28 +233,12 @@ return {
         end,
       },
       {
-        "filename",
-        path = 0,
-        symbols = { modified = " ●", readonly = " 󰌾", unnamed = "[No Name]" },
+        filename,
         cond = function()
-          return vim.bo.buftype == ""
-            and vim.bo.filetype ~= "snacks_dashboard"
-            and (vim.o.columns < 100 or workspaces.current() == "focus")
+          return vim.bo.buftype == "" and vim.bo.filetype ~= "snacks_dashboard"
         end,
         color = function()
           return { fg = c.fg, bg = c.statusline }
-        end,
-      },
-      {
-        LazyVim.lualine.pretty_path({ modified_sign = " ●", length = 3 }),
-        cond = function()
-          return vim.bo.buftype == ""
-            and vim.bo.filetype ~= "snacks_dashboard"
-            and vim.o.columns >= 100
-            and workspaces.current() ~= "focus"
-        end,
-        color = function()
-          return { fg = c.fg_sec, bg = c.statusline }
         end,
       },
       {
@@ -220,6 +263,16 @@ return {
 
     sections.lualine_x = {
       {
+        activity,
+        color = function()
+          return { fg = c.accent, bg = c.statusline, bold = true }
+        end,
+      },
+      {
+        require("config.performance").label,
+        color = "DiagnosticWarn",
+      },
+      {
         function()
           local reg = vim.fn.reg_recording()
           return reg ~= "" and ("󰑋 @" .. reg) or ""
@@ -233,10 +286,9 @@ return {
       },
       {
         function()
-          return " " .. require("dap").status()
-        end,
-        cond = function()
-          return package.loaded["dap"] and require("dap").status() ~= ""
+          local dap = package.loaded.dap
+          local status = dap and dap.session() and dap.status() or ""
+          return status ~= "" and " " .. fit(status, vim.o.columns < 100 and 8 or 18) or ""
         end,
         color = function()
           return { fg = c.orange, bg = c.statusline, gui = "bold" }
@@ -248,7 +300,7 @@ return {
           return #clients > 0 and "" or ""
         end,
         cond = function()
-          return vim.o.columns >= 115 and workspaces.current() ~= "focus"
+          return package.loaded.copilot ~= nil and vim.o.columns >= 115 and workspaces.current() ~= "focus"
         end,
         color = function()
           return { fg = c.cyan, bg = c.statusline }
@@ -279,11 +331,7 @@ return {
       },
       {
         function()
-          local ok, rice = pcall(require, "config.rice")
-          if not ok then
-            return ""
-          end
-          return rice.profile() == "lightweight" and "Lite" or "V5"
+          return require("config.rice").profile() == "lightweight" and "Lite" or "V5.4"
         end,
         cond = function()
           return vim.o.columns >= 130 and workspaces.current() == "default"
@@ -304,10 +352,7 @@ return {
         show_name = true,
         symbols = { separator = ", ", done = "", spinner = { "…" } },
         fmt = function(str)
-          if vim.fn.strdisplaywidth(str) > 20 then
-            return vim.fn.strcharpart(str, 0, 19) .. "…"
-          end
-          return str
+          return fit(str, vim.o.columns < 130 and 12 or 20)
         end,
         cond = function()
           local ws = workspaces.current()
@@ -379,7 +424,7 @@ return {
         lualine_z = {
           {
             function()
-              return vim.fn.fnamemodify(vim.fn.getcwd(), ":t")
+              return (fit(vim.fs.basename(vim.fn.getcwd()), 18):gsub("%%", "%%%%"))
             end,
             icon = "󰉋",
             separator = "",
