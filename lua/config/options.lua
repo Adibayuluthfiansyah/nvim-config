@@ -4,6 +4,7 @@ require("config.remote_clipboard").setup()
 -- Add any additional options here
 vim.opt.relativenumber = true
 vim.g.lazyvim_explorer = "snacks"
+vim.g.root_spec = { require("config.project").root_markers, "lsp", { "lua" }, "cwd" }
 vim.g.trouble_lualine = false
 vim.g.omni_sql_no_default_maps = 1
 

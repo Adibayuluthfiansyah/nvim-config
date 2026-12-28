@@ -189,6 +189,8 @@ The list describes declarations. Buffer-local mappings, plugin load order and te
 
 ## Project tasks and sessions
 
+With the optional MORN1NGST4R Fish and Tmux setup, run `p -e .` to edit the current project or `p -e -` to return to the last one. Use `SPC qs` to restore a saved layout. Opening a project leaves tasks idle. Plain `nvim` works independently of the picker.
+
 Open a file and press `SPC rp` to see the commands for that project. Check the directory and command before running a task in an unfamiliar checkout. Detection reads local files only. A selected command can execute project code, including package hooks. Save before running disk-based tasks.
 
 | Keys | Action |
@@ -203,7 +205,7 @@ Open a file and press `SPC rp` to see the commands for that project. Check the d
 | `SPC qw` / `SPC qs` | Save or restore the session for this directory and Git branch |
 | `SPC qS` / `SPC ql` / `SPC qd` | Choose a session, restore the latest, or stop autosaving |
 
-[Project detection](lua/config/project.lua) checks the nearest manifest up to the Git boundary each time you request a task. This lets a nested package run under its own directory while Git uses the repository root. With no manifest, tasks use the editor root. For JavaScript, a declared package manager or nearby lockfile selects npm, pnpm, Yarn or Bun. Run prefers `dev` over `start`. Python checks `.venv` and `venv` for an interpreter and pytest, then falls back to unittest. Go, Cargo, Composer, Make and a configured CMake `build/` directory have conventional commands. A detected manifest cannot guarantee that a target exists.
+[Project detection](lua/config/project.lua) checks the nearest manifest up to the Git boundary each time you request a task. Explorer, the root terminal and tasks use the nearest package directory, even inside a larger workspace. An inner `.git` file or directory stops the search. Git keeps the repository root. With no manifest, tasks use the editor root. For JavaScript, a declared package manager or nearby lockfile selects npm, pnpm, Yarn or Bun. Run prefers `dev` over `start`. Python checks `.venv` and `venv` for an interpreter and pytest, then falls back to unittest. Go, Cargo, Composer, Make and a configured CMake `build/` directory have conventional commands. A detected manifest cannot guarantee that a target exists.
 
 The [runner](lua/config/tasks.lua) owns one noninteractive job. Output is a snapshot of up to 2,000 lines, capped at 4,096 bytes per line. Reopen it to refresh. Use `:copen` for errors in `file:line:column: message` format. A successful rerun clears its own unchanged quickfix list. Use the terminal for interactive commands. Neotest, buffer formatting and buffer linting keep their own controls. Use `SPC tS` to stop Neotest.
 
@@ -278,7 +280,7 @@ Click a GIF to open it at 1920 × 1080. The clips pause on selected frames so yo
 
 | Mode | Behaviour |
 | --- | --- |
-| Full | Short split transitions, smooth scroll and editing feedback. Kitty owns the cursor trail when detected. |
+| Full | Short split transitions, smooth scroll and editing feedback. Smear Cursor runs in Normal mode, including in Kitty. If you see two trails, use `:SmearCursorToggle` to turn off the editor effect. |
 | Subtle | Keep smooth scrolling and edit feedback. Splits, indent guides and the cursor move immediately. |
 | Reduced | Disable editor motion and keep brief static range cues. Terminal cursor effects remain independent. |
 | Lightweight | Reduce motion, pause automatic blame and hide ignored files in new Explorer views. Language tools stay available. |
