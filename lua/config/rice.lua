@@ -20,10 +20,6 @@ function M.mode_highlights_enabled()
   return state.mode_highlights
 end
 
-function M.native_trail()
-  return vim.g.neovide ~= nil or vim.env.KITTY_WINDOW_ID ~= nil or vim.env.TERM == "xterm-kitty"
-end
-
 function M.set_motion_level(level)
   if level ~= "full" and level ~= "subtle" and level ~= "reduced" then
     return
@@ -39,7 +35,7 @@ function M.set_motion_level(level)
   vim.g.minianimate_disable = not is_full
   vim.api.nvim_exec_autocmds("User", { pattern = "HorizonMotion", modeline = false })
   if package.loaded["smear_cursor"] then
-    require("smear_cursor").enabled = is_full and not M.native_trail()
+    require("smear_cursor").enabled = is_full and vim.g.neovide == nil
   end
   if package.loaded["tiny-glimmer"] then
     local ok, tg = pcall(require, "tiny-glimmer")

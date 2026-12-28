@@ -58,9 +58,16 @@ local function run()
   change()
   check("plain text can opt in", has_color())
   local gs = require("gitsigns.config").config
+  local smear = require("smear_cursor")
+  check("full starts with cursor trail", smear.enabled)
   toggle("urp")
   check("lightweight pauses blame", gs.current_line_blame == false)
+  check("lightweight pauses cursor trail", not smear.enabled)
+  local kitty = vim.env.KITTY_WINDOW_ID
+  vim.env.KITTY_WINDOW_ID = "1"
   toggle("urp")
+  vim.env.KITTY_WINDOW_ID = kitty
+  check("full restores cursor trail in Kitty", smear.enabled)
   check("full restores blame", gs.current_line_blame == true)
   local ws = require("config.workspaces")
   local win = api.nvim_get_current_win()

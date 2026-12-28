@@ -11,6 +11,7 @@ local markers = {
   "CMakeLists.txt",
   "Makefile",
 }
+M.root_markers = vim.list_extend({ ".git" }, markers)
 local locks = {
   { "pnpm-lock.yaml", "pnpm" },
   { "yarn.lock", "yarn" },
@@ -94,7 +95,12 @@ end
 function M.detect(buf)
   buf = buf or vim.api.nvim_get_current_buf()
   local file = vim.api.nvim_buf_get_name(buf)
-  local dir = file ~= "" and vim.bo[buf].buftype == "" and vim.fs.dirname(file) or vim.fn.getcwd()
+  local dir = vim.fn.getcwd()
+  if file ~= "" and vim.bo[buf].buftype == "" then
+    local path = vim.uv.fs_realpath(file) or file
+    dir = vim.fn.isdirectory(path) == 1 and path or vim.fs.dirname(path)
+    dir = vim.uv.fs_realpath(dir) or dir
+  end
   local git = vim.fs.root(dir, ".git")
   local root, marker = find(dir, git, markers)
   root = root or (file ~= "" and LazyVim.root({ buf = buf })) or git or dir

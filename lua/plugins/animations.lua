@@ -49,7 +49,7 @@ return {
       })
     end,
     opts = {
-      enabled = not reduced_motion and not require("config.rice").native_trail(),
+      enabled = not reduced_motion,
       hide_target_hack = true,
       smear_between_buffers = false,
       smear_to_cmd = false,
